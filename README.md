@@ -1,4 +1,6 @@
-# Avarohan
+# MOR
+
+**[MOR redevelopment plan](docs/MOR-plan.md)** — The original AVAROHAN 0.5.0 release is preserved on `avarohan-peak`. The current build carries the new name. The plan describes the simpler workflow proposed for the next release.
 
 **[User manual](docs/manual/README.md)** · [First project](docs/manual/01-first-project.md) · [Formula reference](docs/manual/06-formulas.md) · [Backup and troubleshooting](docs/manual/07-storage-and-troubleshooting.md)
 

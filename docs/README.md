@@ -1,4 +1,6 @@
-# AVAROHAN — Recovery Engineering Suite
+# MOR — Recovery Engineering Suite
+
+Start with the [MOR redevelopment plan](MOR-plan.md) for the proposed product. The numbered documents describe the original AVAROHAN scope and implementation.
 
 For the released application, see the [user manual and feature index](manual/README.md), [worked example](manual/01-first-project.md) and [formula reference](manual/06-formulas.md).
 

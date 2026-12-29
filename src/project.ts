@@ -174,7 +174,7 @@ export function decode(raw: string) {
   try {
     data = JSON.parse(raw);
   } catch {
-    throw Error("Invalid JSON. Choose an Avarohan backup.");
+    throw Error("Invalid JSON. Choose a MOR or legacy AVAROHAN backup.");
   }
   if (
     data?.schemaVersion === 1 &&

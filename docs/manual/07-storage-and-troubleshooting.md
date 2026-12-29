@@ -21,7 +21,7 @@ Use the appropriate **Save** button before switching pages. Valid Pattern studio
 1. Save the open forms. Verify the current project and local storage status.
 2. Choose **Export JSON** or use the download button on the project list. The default filename follows `identifier-rREVISION.json`. Because the project revision is manual, two different exports can have the same suggested name. Keep dated copies in a separate folder.
 3. Save each project separately. Include original datasets, simulation files, source drawings, material sheets and issued PDFs in your handover folder. JSON preserves the editable project and parsed flight data. It cannot recreate every original source file.
-4. On the destination site choose **Import**. Select an AVAROHAN JSON file and review the preview. Version 2 is current. Legacy version 1 backups without designs are upgraded with an empty design list.
+4. On the destination site choose **Import**. Select a MOR JSON file and review the preview. Version 2 is current. Legacy version 1 backups without designs are upgraded with an empty design list.
 5. When the internal project ID already exists, select **Import as copy** to keep both. For an intentional restore over the existing record, choose **Replace**, use **Back up original**, then **Confirm replacement**. Replacement overwrites the project. There is no automatic merge.
 6. Reopen the restored project. Check the rocket label, design count, drawings, a linked component and the first and last flight samples where applicable. Keep the original backup.
 

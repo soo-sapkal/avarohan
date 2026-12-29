@@ -2,7 +2,7 @@
 
 [Manual](README.md) · [Practice project](01-first-project.md) · [Evidence and benchmarks](../08-reference-register.md)
 
-This chapter describes the calculations implemented in **AVAROHAN 0.5.0**. The numerical examples are synthetic checks of the software. They do not qualify a real design.
+This chapter describes the calculations implemented in **MOR 0.5.0**. The numerical examples are synthetic checks of the software. They do not qualify a real design.
 
 | To understand this result | Open | Go to |
 |---|---|---|

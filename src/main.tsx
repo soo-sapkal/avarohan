@@ -96,7 +96,7 @@ function App() {
     else dialog.current?.close();
   }, [modal]);
   useEffect(() => {
-    document.title = title + " · AVAROHAN";
+    document.title = title + " · MOR";
     toggle(false);
     query("");
   }, [title]);
@@ -244,7 +244,7 @@ function App() {
             <path d="M1 29L20 15L39 29L20 38Z" />
             <path d="M12 29L20 23L28 29L20 33Z" fill="#f9e23e" />
           </svg>
-          AVAROHAN
+          MOR
         </Link>
         <nav>
           {nav.map(([url, label, Icon], i) => (

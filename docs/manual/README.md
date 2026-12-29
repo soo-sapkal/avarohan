@@ -1,8 +1,8 @@
-# AVAROHAN user manual
+# MOR user manual
 
 **Version 0.5.0 · Team Anantam Rocketry and Space Research (TARSR)**
 
-Use AVAROHAN to document a rocket recovery system, compare parachute designs, prepare drawings, track hardware, review flight data and issue technical PDFs. Each project is stored in the current browser. **Export JSON before changing browsers, devices or site addresses.**
+Use MOR to document a rocket recovery system, compare parachute designs, prepare drawings, track hardware, review flight data and issue technical PDFs. Each project is stored in the current browser. **Export JSON before changing browsers, devices or site addresses.**
 
 [Start a practice project](01-first-project.md) · [Look up a formula](06-formulas.md) · [Resolve a problem](07-storage-and-troubleshooting.md)
 
