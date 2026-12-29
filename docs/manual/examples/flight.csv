@@ -1,0 +1,6 @@
+time_ms,height_m,vertical_mps,event
+0,0,0,start
+1000,8,5,climb
+2000,10,,peak
+3000,8,-3,descent
+4000,4,-4,descent

@@ -1,0 +1,278 @@
+.studio {
+  font-size: 14px;
+}
+.tools,
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.studio button,
+.studio select,
+.studio input {
+  height: 40px;
+  padding: 0 13px;
+  font-size: 14px;
+}
+.studio select {
+  appearance: auto;
+  max-width: 100%;
+}
+.tools select {
+  max-width: 190px;
+  background: #fff;
+}
+.tools .pink {
+  margin-left: auto;
+}
+.studio button:disabled {
+  opacity: 0.55;
+  cursor: default;
+  background: #fc1e89;
+  color: #151213;
+}
+.studio [role="status"] {
+  margin: 12px 0;
+  min-height: 17px;
+  color: #66575e;
+  font-size: 13px;
+}
+.studio .hint {
+  background: #fff2a1;
+  padding: 12px 16px;
+  border-radius: 14px;
+}
+.studio a,
+.studio .text {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  font-weight: 550;
+}
+.panels {
+  display: grid;
+  grid-template-columns: minmax(212px, 1fr) minmax(260px, 1.45fr) minmax(
+      224px,
+      1fr
+    );
+  gap: 16px;
+  align-items: start;
+}
+.studio .box,
+.plate {
+  padding: clamp(16px, 1.6vw, 28px);
+}
+.studio label {
+  display: block;
+  margin-top: 16px;
+  font-weight: 500;
+  font-size: 13px;
+}
+.studio label select {
+  display: block;
+  width: 100%;
+  margin-top: 6px;
+  font-weight: 400;
+}
+.studio p {
+  line-height: 1.5;
+}
+.studio .text {
+  border: none;
+  padding: 0;
+  font-size: 12px;
+  height: auto;
+  margin-top: 7px;
+}
+.studio .text:hover {
+  background: transparent;
+  color: #962451;
+}
+.studio small {
+  font-size: 11px;
+}
+.studio .side,
+.studio .center {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+.plate {
+  border-radius: 24px;
+  background-color: #f1dfe6;
+  background-image: radial-gradient(#c3a6b4 0.8px, transparent 1px);
+  background-size: 16px 16px;
+  text-align: center;
+}
+.plate .row button {
+  border-radius: 50%;
+  padding: 0;
+  width: 34px;
+  height: 34px;
+  flex: none;
+  background: white;
+  color: black;
+  border: none;
+}
+.plate .row button:hover {
+  background: #fc1e89;
+}
+.plate h3 {
+  margin: 0;
+  font-size: clamp(18px, 1.6vw, 26px);
+}
+.plate p {
+  font-size: 12px;
+  margin-bottom: 0;
+}
+.canopy {
+  width: 100%;
+  max-height: 405px;
+  margin: 14px auto;
+}
+.side p,
+.center .box p {
+  font-size: 13px;
+  color: #605a5f;
+}
+.side summary {
+  cursor: pointer;
+  font-weight: 550;
+}
+.studio .bad {
+  display: block;
+  color: #ae1233;
+  margin-top: 5px;
+  font-size: 12px;
+}
+.studio table {
+  table-layout: fixed;
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 18px;
+  text-align: left;
+}
+.studio td,
+.studio th {
+  padding: 12px 8px;
+  border-bottom: 1px solid #dfdcd8;
+}
+.diff {
+  background: #f1dfe6;
+}
+.tabs {
+  display: none;
+}
+@media (max-width: 1060px) and (min-width: 941px), (max-width: 800px) {
+  .panels {
+    display: block;
+  }
+  .tabs {
+    display: flex;
+    margin-bottom: 14px;
+  }
+  .studio .panels > * {
+    display: none;
+  }
+  .studio .tab0 > .controls,
+  .studio .tab1 > .center,
+  .studio .tab2 > .side {
+    display: block;
+  }
+  .center .box,
+  .side .box + .box {
+    margin-top: 14px;
+  }
+  .tools .pink {
+    margin-left: 0;
+  }
+  .studio td,
+  .studio th {
+    padding: 10px 4px;
+    font-size: 12px;
+  }
+}
+.sectionrow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+}
+.studio .hint summary {
+  cursor: pointer;
+}
+.studio .hint .box {
+  margin-top: 14px;
+}
+.studio .hint section {
+  grid-template-columns: repeat(auto-fit, minmax(155px, 1fr));
+}
+.snapshot {
+  margin-top: 12px;
+}
+.snapshot summary {
+  cursor: pointer;
+}
+.studio [role="status"]:empty {
+  min-height: 0;
+  margin: 20px 0;
+}
+.fabric output {
+  display: block;
+  background: #f1dfe6;
+  padding: 12px;
+  border-radius: 14px;
+  line-height: 1.8;
+  margin-top: 12px;
+}
+.controls p {
+  font-size: 12px;
+}
+form details {
+  margin: 16px 0;
+}
+form summary {
+  cursor: pointer;
+}
+form select {
+  display: block;
+  appearance: auto;
+  margin-top: 6px;
+}
+form details input[type="file"] {
+  padding: 8px;
+}
+.results dl {
+  background: #f1dfe6;
+  padding: 14px;
+  border-radius: 16px;
+}
+.results dt {
+  font-size: 12px;
+}
+.results dd {
+  margin: 4px 0 12px;
+  font:
+    550 22px "Archivo Variable",
+    sans-serif;
+  letter-spacing: -0.04em;
+}
+.results dd:last-child {
+  margin-bottom: 0;
+}
+.refs {
+  margin-top: 20px;
+}
+.refs .row {
+  flex-wrap: wrap;
+}
+.refs .item {
+  border-top: 1px solid #ddd;
+  padding-top: 16px;
+}
+.refs .item > div {
+  min-width: 0;
+}
+.refs form select {
+  max-width: 100%;
+}

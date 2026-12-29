@@ -1,0 +1,118 @@
+.reports {
+  display: grid;
+  grid-template-columns: minmax(255px, 0.8fr) minmax(0, 1.5fr);
+  align-items: start;
+  gap: 22px;
+}
+.report-list {
+  padding: 16px;
+}
+.report-list small {
+  margin: 12px 10px 18px;
+}
+.report-list button {
+  width: 100%;
+  justify-content: flex-start;
+  text-align: left;
+  border: none;
+  border-radius: 14px;
+  white-space: normal;
+  min-height: 46px;
+  height: auto;
+  padding: 12px;
+  font-weight: 500;
+}
+.report-list span {
+  font:
+    12px "Geist Mono Variable",
+    monospace;
+  margin-right: 4px;
+}
+.report-list button[aria-pressed="true"] {
+  background: #151213;
+  color: white;
+}
+.report-list button[aria-pressed="true"] span {
+  color: #ff82bf;
+}
+.report-head {
+  background: #f1dfe6;
+  border-radius: 26px;
+  padding: 32px;
+  margin-bottom: 20px;
+}
+.report-head h2 {
+  margin-top: 24px;
+  font-size: clamp(32px, 3vw, 48px);
+}
+.report-head .actions {
+  margin-top: 24px;
+  gap: 18px;
+}
+.report-head a {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+}
+.report-head button:disabled {
+  background: #dad1d5;
+  border-color: transparent;
+  color: #5c5056;
+  cursor: default;
+}
+.report-head [role="status"]:not(:empty) {
+  margin-top: 14px;
+}
+.reports details {
+  border-bottom: 1px solid var(--line);
+  padding: 16px 0;
+}
+.reports summary {
+  cursor: pointer;
+  font-weight: 550;
+}
+.reports p {
+  font-size: 14px;
+  line-height: 1.6;
+}
+.reports .caution {
+  background: #fff4ae;
+  padding: 10px 14px;
+  border-radius: 12px;
+}
+.skip {
+  position: fixed;
+  left: 12px;
+  top: -200px;
+  background: white;
+  padding: 12px;
+  z-index: 10;
+}
+.skip:focus {
+  top: 5px;
+}
+@media (max-width: 800px) {
+  .reports {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .report-list {
+    display: flex;
+    overflow-x: auto;
+    gap: 4px;
+    padding: 10px;
+  }
+  .report-list small {
+    display: none;
+  }
+  .report-list button {
+    min-width: 195px;
+  }
+  .report-head {
+    padding: 22px;
+  }
+}
+.report-list span {
+  flex: none;
+  white-space: nowrap;
+}

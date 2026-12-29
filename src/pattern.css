@@ -1,0 +1,181 @@
+.patterns {
+  font-size: 14px;
+}
+.patterns button,
+.patterns input,
+.patterns select {
+  font-size: 14px;
+  height: 39px;
+  padding: 0 13px;
+}
+.patterns select {
+  appearance: auto;
+  max-width: 100%;
+  background: white;
+}
+.panelpick {
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+.panelpick select {
+  max-width: 230px;
+}
+.workbench {
+  display: grid;
+  grid-template-columns: minmax(205px, 1fr) minmax(300px, 2.35fr) minmax(
+      214px,
+      1fr
+    );
+  align-items: start;
+  gap: 16px;
+  margin-top: 22px;
+}
+.workbench .box {
+  padding: 20px;
+  min-width: 0;
+}
+.workbench small {
+  font-size: 11px;
+}
+.settings label {
+  display: block;
+  margin-top: 12px;
+  font-size: 13px;
+  font-weight: 500;
+}
+.settings select {
+  display: block;
+  width: 100%;
+  margin-top: 6px;
+}
+.settings label.check {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-weight: 400;
+}
+.settings .check input {
+  accent-color: #151213;
+  margin: 0;
+  width: 16px;
+  height: 16px;
+}
+.settings .pink {
+  width: 100%;
+}
+.patterns p {
+  line-height: 1.55;
+  font-size: 13px;
+  color: #635c61;
+}
+.patterns button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.middle {
+  min-width: 0;
+  display: grid;
+  gap: 16px;
+}
+.board {
+  border: 1px solid #d8ccc9;
+  background: #f7f1f2;
+  border-radius: 24px;
+  overflow: hidden;
+  position: relative;
+}
+.canvas {
+  display: block;
+  width: 100%;
+  height: clamp(460px, 64vh, 790px);
+  touch-action: none;
+  user-select: none;
+}
+.board .actions {
+  justify-content: center;
+  padding: 12px;
+  gap: 6px;
+  background: #f1dfe6;
+}
+.board button {
+  background: white;
+  color: black;
+  border-color: transparent;
+  width: 36px;
+  height: 36px;
+}
+.board button:hover,
+.board button[aria-pressed="true"] {
+  background: #151213;
+  color: white;
+}
+.board .zoom {
+  background: transparent;
+  font:
+    13px "Geist Mono Variable",
+    monospace;
+  gap: 14px;
+}
+.readout {
+  text-align: center;
+  padding: 4px 8px 14px;
+  font:
+    12px "Geist Mono Variable",
+    monospace;
+}
+.pageinfo {
+  background: #f1dfe6;
+  border-radius: 15px;
+  padding: 14px;
+  margin-top: 16px;
+  line-height: 1.5;
+  font-size: 13px;
+}
+.pageinfo h3 {
+  margin-top: 0;
+}
+.middle .row button {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  height: auto;
+  min-height: 36px;
+  min-width: 0;
+}
+@media (max-width: 1100px) and (min-width: 941px), (max-width: 800px) {
+  .workbench {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .middle {
+    grid-row: 1;
+    grid-column: 1/-1;
+  }
+  .canvas {
+    height: 420px;
+  }
+}
+@media (max-width: 540px) {
+  .workbench {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .canvas {
+    height: 380px;
+  }
+  .patterns .actions {
+    gap: 6px;
+  }
+  .panelpick {
+    width: 100%;
+  }
+}
+.sheet {
+  cursor: grab;
+}
+.board .actions:has(button[aria-label="3D sheet"]) {
+  gap: 5px;
+}
+.patterns .board .actions {
+  flex-wrap: wrap;
+}

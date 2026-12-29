@@ -1,0 +1,345 @@
+aside nav a {
+  padding: 11px 10px;
+  font-size: 13px;
+  gap: 9px;
+}
+aside nav small {
+  margin: 22px 12px 9px;
+}
+.ops {
+  font-size: 14px;
+}
+.ops .row {
+  flex-wrap: wrap;
+}
+.ops button,
+.ops input,
+.ops select {
+  height: 42px;
+  padding: 0 16px;
+  font-size: 14px;
+}
+.ops select {
+  appearance: auto;
+  display: block;
+  margin-top: 6px;
+  width: 100%;
+  max-width: 100%;
+  background: white;
+}
+.ops label {
+  min-width: 0;
+}
+.ops button:disabled {
+  opacity: 0.48;
+  cursor: default;
+}
+.ops .ink {
+  background: #151213;
+  color: white;
+  border-color: #151213;
+}
+.ops .ink:hover {
+  background: #fc1e89;
+  color: black;
+}
+.ops .strip,
+.ops .map,
+.ops .opempty {
+  margin: 22px 0;
+  padding: 26px;
+  border-radius: 24px;
+  background: #f1dfe6;
+  line-height: 1.6;
+}
+.ops .strip small {
+  margin-bottom: 14px;
+}
+.ops .strip button {
+  background: white;
+  border-color: transparent;
+}
+.ops .strip button:hover {
+  color: white;
+  background: #151213;
+}
+.ops .strip a {
+  text-decoration: underline;
+  font-weight: 600;
+}
+.ops .strip input {
+  max-width: 260px;
+}
+.ops .opempty {
+  background: transparent;
+  border: 1px dashed #bbb8b3;
+  padding: 40px;
+  text-align: center;
+}
+.ops .opempty svg,
+.ops .map > svg {
+  width: 42px;
+  height: 42px;
+  stroke-width: 1.5;
+  margin-bottom: 14px;
+}
+.ops .map {
+  background-color: #f1dfe6;
+  background-image: radial-gradient(#c8aeb955 1px, transparent 1px);
+  background-size: 15px 15px;
+  overflow: auto;
+}
+.ops .map > div {
+  padding: 12px 0;
+}
+.ops .map p {
+  margin: 7px 0;
+}
+.ops .map ul {
+  border-left: 1px solid #151213;
+  margin: 0 0 0 16px;
+  padding: 0 0 0 22px;
+  list-style: none;
+}
+.ops .map li {
+  position: relative;
+  padding: 7px 0;
+}
+.ops .map li:before {
+  content: "";
+  position: absolute;
+  top: 28px;
+  left: -22px;
+  width: 22px;
+  border-top: 1px solid #151213;
+}
+.ops .map li button {
+  background: white;
+  color: black;
+  border: 1px solid #151213;
+  margin-right: 6px;
+}
+.ops .map li button:hover {
+  background: #f9e23e;
+}
+.ops .map button {
+  white-space: normal;
+  min-height: 42px;
+  height: auto;
+  padding-block: 6px;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.ops .opitem,
+.ops .chart,
+.ops .mapper {
+  margin: 16px 0;
+}
+.ops .opitem h3 {
+  margin: 0;
+}
+.ops .opitem strong {
+  background: #f9e23e;
+  border: none;
+  padding: 8px 12px;
+}
+.ops .opitem button {
+  padding: 0;
+  width: 38px;
+  height: 38px;
+}
+.ops dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(175px, 100%), 1fr));
+  gap: 20px;
+  margin: 20px 0 0;
+}
+.ops dt {
+  font:
+    11px "Geist Mono Variable",
+    monospace;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  color: #625d5e;
+}
+.ops dd {
+  margin: 6px 0 0;
+  white-space: pre-wrap;
+}
+.ops .filters,
+.ops .offset {
+  margin: 16px 0;
+  align-items: end;
+}
+.ops .filters > select,
+.ops .filters label,
+.ops .offset input {
+  width: 190px;
+  max-width: 100%;
+}
+.ops .filters label,
+.ops .offset label {
+  font-weight: 500;
+  font-size: 13px;
+  margin: 0;
+}
+.ops dialog {
+  width: min(640px, 94vw);
+  max-height: 88vh;
+}
+.ops dialog form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 15px;
+}
+.ops dialog form > * {
+  margin: 0;
+}
+.ops dialog .row,
+.ops dialog [role="alert"],
+.ops dialog label:has(textarea),
+.ops dialog form > button {
+  grid-column: 1/-1;
+}
+.ops .filepick {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  position: relative;
+  padding: 10px 18px;
+  background: #fc1e89;
+  border-radius: 40px;
+  font-weight: 600;
+}
+.ops .filepick input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+  margin: 0;
+}
+.ops .filepick:focus-within {
+  outline: 2px solid black;
+}
+.ops .chart > svg {
+  width: 100%;
+  height: auto;
+  display: block;
+  margin-top: 20px;
+}
+.ops .mapline {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  align-items: center;
+  margin-bottom: 14px;
+}
+.ops .riskprint {
+  display: none;
+}
+@media (max-width: 680px) {
+  .ops dialog form,
+  .ops .mapline,
+  .ops .mapper section {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ops .strip,
+  .ops .map,
+  .ops .opempty {
+    padding: 18px;
+  }
+  .ops .filters label,
+  .ops .filters > select {
+    width: 100%;
+  }
+  .ops .mapline {
+    background: #f2f1ec;
+    padding: 12px;
+    border-radius: 14px;
+    gap: 4px;
+  }
+  .ops .opitem h3 {
+    font-size: 20px;
+  }
+}
+@media print {
+  body:has(.riskprint) {
+    background: white;
+    color: black;
+    font-family: "Times New Roman", serif;
+  }
+  body:has(.riskprint) :is(aside, header, .heading, .ops > *:not(.riskprint)) {
+    display: none;
+  }
+  body:has(.riskprint) main {
+    margin: 0;
+  }
+  .ops .riskprint {
+    display: block;
+    font:
+      11pt "Times New Roman",
+      serif;
+  }
+  .riskprint table {
+    width: 100%;
+    table-layout: fixed;
+    border-collapse: collapse;
+    break-inside: avoid;
+    margin: 1em 0;
+  }
+  .riskprint th,
+  .riskprint td {
+    text-align: left;
+    border: 1px solid #555;
+    padding: 5px;
+  }
+  .riskprint th {
+    width: 30%;
+  }
+}
+.ops .strip.compact {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 14px;
+  padding: 14px 20px;
+  border-radius: 18px;
+}
+.ops .compact h2 {
+  font-size: 21px;
+  margin-right: auto;
+}
+.ops .compact small,
+.ops .compact p {
+  display: none;
+}
+.ops .alignment summary {
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.ops .map:has(> div) {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  gap: 24px;
+}
+.ops .map > div {
+  overflow: auto;
+}
+.ops .map li {
+  min-width: 165px;
+}
+.ops .chart > svg {
+  margin-top: 4px;
+}
+@media (max-height: 825px) {
+  aside nav small {
+    margin: 14px 12px 8px;
+  }
+  aside nav a {
+    padding: 8px 10px;
+  }
+  aside .brand {
+    height: 65px;
+  }
+}
