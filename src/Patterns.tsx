@@ -1,3 +1,5 @@
+import { ClothLayout } from "./ClothLayout";
+import { assess } from "./models";
 import { useState, useRef } from "react";
 import { Download, Upload, Undo2, Plus, Trash2 } from "lucide-react";
 import { type Project, stale } from "./project";
@@ -42,10 +44,13 @@ export function Patterns({
   const linked = p.designs.find((d) => d.id + "@" + d.revision === s.design);
   const old =
     !!s.design && (!linked || stale(linked, p.rocketConfigurations[0]));
+  const estimate = linked && !old ? assess(linked.inputs) : undefined;
   let d: Drawing | undefined,
     layout: ReturnType<typeof plan> | undefined,
     problem = "";
   try {
+    if (panel.opening && panel.opening >= panel.width)
+      throw Error("Flat opening must be smaller than the stitch diameter.");
     if (!spec.safeParse(s).success)
       throw Error(
         "Check dimensions (50–10,000 mm), allowance (0–100 mm), labels and file name.",
@@ -224,6 +229,14 @@ export function Patterns({
                 name: "Disk-" + (s.panels.length + 1),
                 kind: "Flat circular",
                 source: "User-defined flat disk",
+                seam:
+                  linked &&
+                  !old &&
+                  linked.inputs.model === "flat" &&
+                  linked.inputs.seam !== undefined &&
+                  linked.inputs.seam <= 100
+                    ? linked.inputs.seam
+                    : 10,
                 width: 400,
                 height: 400,
               },
@@ -286,13 +299,36 @@ export function Patterns({
           </button>
         )}
       </div>
+      {linked && !old && (
+        <p className="link-note">
+          {linked.inputs.name} ·{" "}
+          {linked.inputs.model === "flat"
+            ? "Check flat measurements independently."
+            : "No automatic cutting model. Import a reviewed polygon SVG for this canopy."}
+          {estimate?.status === "ok" && estimate.values.hole !== undefined && (
+            <>
+              {" "}
+              Projected spill hole ·{" "}
+              {(estimate.values.hole * 1000).toPrecision(4)} mm. Enter the flat
+              cut opening separately.
+            </>
+          )}
+          {linked.inputs.seam !== undefined && (
+            <> Recorded seam · {linked.inputs.seam} mm.</>
+          )}
+          {linked.inputs.gores !== undefined && (
+            <> Recorded gores · {linked.inputs.gores}.</>
+          )}
+        </p>
+      )}
       {(notice || problem || old) && (
         <p role="alert">
-          {notice ||
-            problem ||
+          {problem ||
+            notice ||
             "Design revision changed. Review the drawing and update its design link."}
         </p>
       )}
+      <ClothLayout panel={panel} patch={patch} blocked={!!problem || old} />
       <div className="workbench">
         <div className="box settings">
           <small>
@@ -305,7 +341,7 @@ export function Patterns({
               ? panel.source + " · Original coordinates locked."
               : panel.kind === "Practice"
                 ? "Synthetic panel for print checks only."
-                : "One flat disk. Enter measured stitch diameter. No vent or projected sizing."}
+                : "Enter a measured flat stitch diameter. Opening is a cut line with no automatic inner allowance."}
           </p>
           <label>
             Panel ID
@@ -331,6 +367,25 @@ export function Patterns({
               )}
               {panel.kind === "Practice" && number("Height", "height")}
               {number("Seam allowance", "seam")}
+              {panel.kind === "Flat circular" && (
+                <label>
+                  Flat opening cut diameter (mm)
+                  <input
+                    type="number"
+                    placeholder="None"
+                    min="0"
+                    step="any"
+                    value={panel.opening ?? ""}
+                    onChange={(e) =>
+                      patch({
+                        opening: e.target.value
+                          ? e.target.valueAsNumber
+                          : undefined,
+                      })
+                    }
+                  />
+                </label>
+              )}
             </>
           )}
           <label>

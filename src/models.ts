@@ -81,6 +81,12 @@ const inputFields = z.strictObject({
   opening: z.number().positive().optional(),
   confirmed: z.boolean().optional(),
   gores: z.int().min(2).optional(),
+  colors: z
+    .record(
+      z.string().regex(/^(?:[0-9]|[1-8][0-9]|9[0-5])$/),
+      z.string().regex(/^#[0-9a-fA-F]{6}$/),
+    )
+    .optional(),
   lines: z.int().positive().optional(),
   lineLength: z.number().positive().optional(),
   seam: z.number().nonnegative().optional(),

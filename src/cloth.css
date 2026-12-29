@@ -1,0 +1,42 @@
+.patterns .layout {
+  margin-top: 16px;
+}
+.layout summary {
+  font-weight: 600;
+  cursor: pointer;
+}
+.layout .actions {
+  align-items: end;
+}
+.layout label {
+  max-width: 210px;
+}
+.layout svg {
+  display: block;
+  max-height: 320px;
+  max-width: 100%;
+  width: auto;
+  min-height: 60px;
+  background: #f6f5ef;
+  border: 1px dashed #999;
+  margin-top: 12px;
+}
+.work-help {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: 15px;
+}
+.work-help svg {
+  flex: none;
+  background: #f1dfe6;
+  border-radius: 12px;
+}
+.work-help p {
+  margin: 0;
+  font-size: 14px;
+}
+.link-note {
+  font-size: 13px;
+  line-height: 1.55;
+}

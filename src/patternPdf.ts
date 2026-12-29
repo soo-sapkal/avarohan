@@ -1,3 +1,5 @@
+import { checklist, cloth } from "./cloth";
+import type { Panel } from "./pattern";
 import {
   PDFDocument,
   StandardFonts,
@@ -77,7 +79,9 @@ export async function pdf(
         " R" +
         panel.revision.slice(0, 8) +
         " " +
-        id,
+        id +
+        " x" +
+        (panel.quantity ?? 1),
       m,
       y,
       2.2,
@@ -186,4 +190,68 @@ function circle(r: number) {
     ).join("") +
     " Z"
   );
+}
+export async function checklistPdf(panel: Panel) {
+  const doc = await PDFDocument.create(),
+    page = doc.addPage([210 * pt, 297 * pt]);
+  const font = await doc.embedFont(StandardFonts.Helvetica);
+  const line = (text: string, y: number, size = 11) =>
+    page.drawText(text, { x: 50, y, font, size });
+  line("MOR / Assembly checklist", 779, 21);
+  line(panel.name + "   /   " + panel.kind, 743);
+  line("Revision " + panel.revision, 722);
+  line(
+    "Quantity " +
+      (panel.quantity ?? 1) +
+      "   /   Grain along roll   /   Verify orientation",
+    701,
+  );
+  const layout = cloth(panel);
+  if (layout)
+    line(
+      "Total cut area " +
+        layout.cut.toPrecision(5) +
+        " m2" +
+        (layout.across
+          ? "   /   Roll length " + layout.length.toPrecision(5) + " mm"
+          : ""),
+      680,
+    );
+  if (panel.kind === "Flat circular")
+    line(
+      "Flat stitch diameter " +
+        panel.width +
+        " mm   /   Opening cut " +
+        (panel.opening ?? 0) +
+        " mm",
+      657,
+      10,
+    );
+  if (panel.kind === "Practice")
+    line("SYNTHETIC PRACTICE PANEL - PRINT CHECKS ONLY", 657);
+  checklist.forEach((item, i) => {
+    const y = 608 - 48 * i;
+    page.drawRectangle({
+      x: 50,
+      y: y - 2,
+      width: 12,
+      height: 12,
+      borderWidth: 1,
+      borderColor: grayscale(0),
+    });
+    page.drawText(item, { x: 74, y, font, size: 10.5 });
+  });
+  line("Notes", 214, 13);
+  for (let i = 0; i < 4; i++)
+    page.drawLine({
+      start: { x: 50, y: 185 - i * 30 },
+      end: { x: 536, y: 185 - i * 30 },
+      thickness: 0.5,
+    });
+  line(
+    "Recorded by ______________________________    Date ___________________",
+    51,
+    10,
+  );
+  return doc.save();
 }

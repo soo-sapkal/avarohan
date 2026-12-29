@@ -33,7 +33,7 @@ export function csv(p: Panel, d: Drawing) {
   const cell = (s: string) =>
     '"' + (/^[\s]*[=+@-]/.test(s) ? "'" : "") + s.replaceAll('"', '""') + '"';
   return (
-    "panel,revision,kind,source,canvas_width_mm,canvas_height_mm,allowance_mm,layers\r\n" +
+    "panel,revision,kind,source,canvas_width_mm,canvas_height_mm,allowance_mm,layers,quantity,opening_mm,usable_width_mm\r\n" +
     [
       p.name,
       p.revision,
@@ -43,6 +43,9 @@ export function csv(p: Panel, d: Drawing) {
       String(d.height),
       p.kind === "Imported" ? "" : String(p.seam),
       Array.from(new Set(d.marks.map((m) => m.layer))).join("|"),
+      String(p.quantity ?? 1),
+      String(p.opening ?? 0),
+      String(p.roll ?? ""),
     ]
       .map(cell)
       .join(",") +

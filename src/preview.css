@@ -1,0 +1,125 @@
+.live {
+  margin: 8px 0 16px;
+  min-width: 0;
+}
+.viewport {
+  height: clamp(250px, 25vw, 345px);
+  position: relative;
+}
+.viewport canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  cursor: grab;
+}
+.viewport canvas[hidden] {
+  display: none;
+}
+.viewport canvas:active {
+  cursor: grabbing;
+}
+.viewport .canopy {
+  max-height: 100%;
+  height: 100%;
+  margin: 0;
+}
+.presets,
+.swatches {
+  display: flex;
+  justify-content: center;
+  gap: 4px;
+  flex-wrap: wrap;
+  margin-top: 6px;
+}
+.studio .presets button {
+  background: #fff9;
+  border: 0;
+  height: 31px;
+  font-size: 12px;
+  padding: 0 9px;
+  gap: 6px;
+}
+.studio .presets button:is(:hover, [aria-expanded="true"]) {
+  background: black;
+  color: white;
+}
+.live svg.lucide {
+  height: 15px;
+  width: 15px;
+}
+.live table,
+.paint {
+  background: #fff;
+  border-radius: 14px;
+  font-size: 12px;
+  text-align: left;
+  padding: 10px;
+  margin-top: 10px;
+}
+.live table caption {
+  font-weight: 600;
+  margin-bottom: 6px;
+}
+.live table th,
+.live table td {
+  padding: 6px 10px;
+}
+.live .paint label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  justify-content: center;
+  margin: 0;
+}
+.live .paint select {
+  width: 76px;
+  margin: 0;
+  height: 32px;
+}
+.studio .swatches button,
+.studio .swatches input {
+  height: 24px;
+  width: 24px;
+  border: 1px solid #2224;
+  border-radius: 100%;
+  padding: 0;
+  margin: 4px 2px;
+}
+.swatches button[aria-pressed="true"] {
+  outline: 2px solid black;
+  outline-offset: 2px;
+}
+.dim-labels {
+  position: absolute;
+  inset: 3px;
+  pointer-events: none;
+  display: flex;
+  align-items: flex-start;
+  flex-direction: column;
+  justify-content: space-between;
+}
+.dim-labels span {
+  background: #fff2a1;
+  border-radius: 6px;
+  padding: 4px 6px;
+  font:
+    11px "Geist Mono Variable",
+    monospace;
+}
+.plate .live p {
+  display: block;
+  font-size: 12px;
+  line-height: 1.4;
+}
+.plate .live .text {
+  margin: 6px auto;
+}
+.studio .mass-pair select {
+  padding: 0 6px;
+}
+@media (max-width: 620px) {
+  .viewport {
+    height: 220px;
+  }
+}

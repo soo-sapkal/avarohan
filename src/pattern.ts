@@ -34,6 +34,9 @@ const panel = z.strictObject({
   width: length.min(50),
   height: length.min(50),
   seam: length.max(100),
+  opening: length.optional(),
+  quantity: z.int().min(1).max(500).optional(),
+  roll: z.number().positive().max(100000).optional(),
   points: z.array(point).max(1500),
   notes: z.array(z.strictObject({ text: label, x: length, y: length })).max(30),
 });
@@ -61,6 +64,10 @@ export const spec = z
   .refine(
     (s) =>
       s.active < s.panels.length &&
+      s.panels.every(
+        (p) =>
+          !p.opening || (p.kind === "Flat circular" && p.opening < p.width),
+      ) &&
       s.panels.every(
         (p) =>
           p.kind !== "Imported" ||
@@ -147,6 +154,8 @@ export function drawing(p: Panel, visible: readonly Layer[]) {
   else {
     outline("Stitch", 0);
     outline("Cut", a);
+    if (circle && p.opening)
+      marks.push({ layer: "Cut", points: [[c, c]], radius: p.opening / 2 });
   }
   line("Centerline", [
     [c, 0],

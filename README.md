@@ -4,7 +4,7 @@ Local-first parachute design for Team Anantam Rocketry and Space Research.
 
 **[Start here](docs/MOR-quick-start.md)** · [Redevelopment plan](docs/MOR-plan.md) · [Formula reference](docs/MOR-projections.md)
 
-Phase 2 opens directly in Design. Choose Size for a target descent rate or Check for known deployed dimensions. Manufacture, Reports and My designs complete the workspace. The original AVAROHAN 0.5.0 release and its full interface are preserved on `avarohan-peak`.
+Phase 3 opens directly in Design with an interactive Three.js canopy preview. Choose Size for a target descent rate or Check for known deployed dimensions. Manufacture includes flat openings, repeat layouts and a printable checklist. The original AVAROHAN 0.5.0 release and its full interface are preserved on `avarohan-peak`.
 
 ## Run locally
 

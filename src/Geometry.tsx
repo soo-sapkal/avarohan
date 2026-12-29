@@ -206,7 +206,10 @@ export function BuildNotes({ v, patch }: Props) {
   return (
     <details className="construction box">
       <summary>Construction notes</summary>
-      <p>Recorded dimensions only. These do not generate a cutting pattern.</p>
+      <p>
+        Line and gore counts update the illustration. Flat cutting dimensions
+        are entered separately in Manufacture.
+      </p>
       {["hemispherical", "elliptical", "toroidal"].includes(v.model) &&
         field("gores", "Gore count")}
       {field("lines", "Suspension line count")}

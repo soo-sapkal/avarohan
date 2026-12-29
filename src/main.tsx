@@ -540,6 +540,14 @@ function App() {
           <>
             <h3>{title}</h3>
             <p>{help[nav.findIndex(([url]) => url === path)]}</p>
+            {path === "/design" && (
+              <p>
+                Drag to orbit or use the arrow keys. Use + and − to zoom. Select
+                a panel on the canopy to change its colour. Dimensions shows
+                available measurements. The 3D shape is illustrative.
+              </p>
+            )}
+            {path === "/patterns" && <ManufactureHelp />}
           </>
         )}
         {modal === "Rename project" && (
@@ -664,6 +672,49 @@ createRoot(document.getElementById("root")!).render(
 );
 if (import.meta.env.PROD && "serviceWorker" in navigator)
   navigator.serviceWorker.register("/sw.js").catch(console.error);
+function ManufactureHelp() {
+  const steps = [
+    [
+      "Cut",
+      "Check grain and opening dimensions on the reviewed flat drawing. Follow the solid cut contour.",
+      "M9 49L20 10H44L55 49Z",
+    ],
+    [
+      "Stitch",
+      "Match adjoining panel IDs and check the dashed stitch path and allowance against the approved plan.",
+      "M12 13H52V47H12Z M17 18H47V42H17Z",
+    ],
+    [
+      "Reinforce",
+      "Check attachment marks, opening finish and reinforcement locations against the original drawing.",
+      "M10 49L20 12H44L54 49Z M10 49L26 35L32 49Z",
+    ],
+    [
+      "Assemble",
+      "Check panel order, count and line routing. Save actual measurements with your build notes.",
+      "M7 29Q32 -12 57 29Z M7 29L32 53L57 29 M32 29V53",
+    ],
+  ];
+  return (
+    <>
+      {steps.map(([name, note, path]) => (
+        <div key={name} className="work-help">
+          <svg width="64" height="64" aria-hidden="true">
+            <path d={path} fill="#fc1e89" fillRule="evenodd" stroke="#151213" />
+            {name === "Stitch" && (
+              <path d="M21 20V40" stroke="black" strokeDasharray="3 2" />
+            )}
+          </svg>
+          <p>
+            <b>{name}</b>
+            <br />
+            {note}
+          </p>
+        </div>
+      ))}
+    </>
+  );
+}
 function original(id: string) {
   try {
     return localStorage.getItem("mor:original:" + id);

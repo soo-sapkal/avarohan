@@ -40,7 +40,7 @@ import {
   type Design,
   type RocketConfig,
 } from "./project";
-import { Canopy } from "./Canopy";
+import { Preview } from "./Preview";
 import "./studio.css";
 const models: Model[] = [
   ...priority,
@@ -245,6 +245,7 @@ export function Studio({
         spill: undefined,
         opening: undefined,
         gores: undefined,
+        colors: undefined,
         confirmed: undefined,
         candidate: undefined,
         source: "",
@@ -575,7 +576,7 @@ export function Studio({
             <small>Canopy / 0{index + 1}</small>
             <strong>Illustration</strong>
           </div>
-          <Canopy model={v.model} />
+          <Preview v={v} patch={patch} stale={!!outdated} />
           <div className="row">
             <button
               type="button"

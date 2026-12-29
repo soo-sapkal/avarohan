@@ -341,3 +341,87 @@ test("non-circular ideal geometry, coefficient invalidation and small screen", a
     page.getByRole("checkbox", { name: /My Cd source/ }),
   ).not.toBeChecked();
 });
+test("interactive canopy, colour and dimension persistence", async ({
+  page,
+}, info) => {
+  await page.goto("/design");
+  await page.getByRole("button", { name: "Check", exact: true }).click();
+  await page.getByLabel("Known measurement").selectOption("dimensions");
+  await page.getByLabel("Projected diameter (m)").fill("2");
+  await page.getByText("Construction notes", { exact: true }).click();
+  await page.getByLabel("Gore count").fill("8");
+  await page.getByLabel("Suspension line count").fill("10");
+  await page
+    .getByLabel("Spill hole", { exact: false })
+    .first()
+    .selectOption("percent");
+  await page.getByLabel(/Hole diameter \/ projected diameter/).fill("18");
+  await page.getByRole("button", { name: "Dimensions", exact: true }).click();
+  await expect(page.locator(".live table")).toContainText("10");
+  await expect(page.locator(".live table")).toContainText("0.36");
+  await page.getByRole("button", { name: "Colours", exact: true }).click();
+  await page.getByLabel("Gore colour index").selectOption("2");
+  await page.getByLabel("Apply #6563df").click();
+  await page.getByRole("button", { name: "Colours", exact: true }).click();
+  const canvas = page.locator(".live canvas");
+  await expect(page.locator(".live")).not.toContainText("Loading 3D", {
+    timeout: 20000,
+  });
+  if (await canvas.isVisible()) {
+    await page.getByRole("button", { name: "Top", exact: true }).click();
+    const top = await canvas.screenshot();
+    await page.getByRole("button", { name: "Side", exact: true }).click();
+    expect(top.equals(await canvas.screenshot())).toBe(false);
+    await canvas.press("ArrowLeft");
+    await page.getByLabel("Zoom canopy in").click();
+    await page.getByLabel("Fit canopy").click();
+    await page.getByRole("button", { name: "Top", exact: true }).click();
+    await page
+      .locator(".plate")
+      .screenshot({ path: "test-results/" + info.project.name + "-3d.png" });
+  } else await expect(page.locator(".live")).toContainText("3D unavailable");
+  await saveNew(page, "Colour demo");
+  await page.reload();
+  await page.getByRole("button", { name: "Colours", exact: true }).click();
+  await page.getByLabel("Gore colour index").selectOption("2");
+  await expect(page.getByLabel("Apply #6563df")).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+});
+test("static illustration without WebGL", async ({ page }) => {
+  await page.addInitScript(() => {
+    const original = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (kind, ...args) {
+      if (kind === "webgl2") return null;
+      return original.apply(this, [kind, ...args] as never);
+    } as typeof original;
+  });
+  await page.goto("/design");
+  await expect(page.locator(".live")).toContainText("3D unavailable", {
+    timeout: 16000,
+  });
+  await expect(page.locator(".live .canopy")).toBeVisible();
+  await page.getByRole("button", { name: "Dimensions", exact: true }).click();
+  await expect(page.locator(".live table")).toBeVisible();
+});
+test("flat opening and panel layout with checklist", async ({ page }, info) => {
+  await page.goto("/patterns");
+  await page.getByText("Flat disk", { exact: true }).click();
+  await page.getByLabel("Stitch diameter").fill("180");
+  await page.getByLabel("Flat opening cut").fill("40");
+  await page.locator(".layout summary").click();
+  await page.getByLabel("Quantity").fill("5");
+  await page.getByLabel("Usable fabric width").fill("415");
+  await expect(page.locator(".layout")).toContainText("0.249 m²");
+  await page
+    .locator(".layout")
+    .screenshot({ path: "test-results/" + info.project.name + "-layout.png" });
+  const file = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Checklist PDF" }).click();
+  expect((await file).suggestedFilename()).toContain("MOR-checklist");
+  await page.reload();
+  await expect(page.getByLabel("Flat opening cut")).toHaveValue("40");
+  await page.getByLabel("Flat opening cut").fill("200");
+  await expect(page.getByRole("button", { name: "Export PDF" })).toBeDisabled();
+});

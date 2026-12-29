@@ -1,4 +1,4 @@
-# MOR · Phase 2 quick start
+# MOR · Phase 3 quick start
 
 MOR opens in **Design**. A fresh browser starts with an unnamed draft. Returning users see the active project. Choose **My designs → New project** to begin a separate one. The question mark at the top right opens help for the current workspace.
 
@@ -8,6 +8,14 @@ MOR opens in **Design**. A fresh browser starts with an unnamed draft. Returning
 2. Choose **Size** to enter a target speed or **Check** to enter projected area or deployed dimensions. For a noncircular projection, supply the indicated ratio when dimensions are needed. Optional spill-hole percentages are diameter ratios. Toroidal uses its central opening instead.
 3. Under **Air and drag**, supply density and a projected-area coefficient with its source. Check that the source covers the selected geometry. Open **View formula** for the calculation and **Shape support** for limitations. Review [the projection guide](MOR-projections.md) before using results. Enter optional construction details or fabric weight separately. Projected dimensions are unsuitable for cutting.
 4. Select **Save design** and enter a name. The optional project name defaults to the first design name. Rename the project later under **My designs**. Save form edits before navigating away.
+
+### Inspect the canopy
+
+Drag to rotate or focus the canvas and use the arrow keys. Try **Top** to inspect the opening, then **Front** or **Side** to inspect the line arrangement. Use **Fit** to reset the view. **Dimensions** lists available measurements. Without WebGL, MOR shows a static illustration.
+
+For example, choose Hemispherical → **Check** → known dimensions. Enter a 2 m projected diameter and an 18% spill-hole diameter. The opening should read 0.36 m. The surface shape and billow are illustrative. They cannot predict inflation or supply a cutting pattern.
+
+Open **Colours**, select a gore by number or on the model, then choose its colour. Save the design to retain your choices. Changing the canopy type resets the colours.
 
 ### Optional rocket details
 
@@ -24,6 +32,10 @@ A change to shared rocket details can make other designs stale. Review each affe
 ## 2. Manufacture
 
 Choose a **Drawing set**. Each parachute can have separate panels and print settings. **Project drawings** retains the older shared drawing set. A design link records the source revision. The initial practice panel is illustrative. Use independent measurements for flat disks or import a checked polygon drawing. Valid settings save automatically. Verify paper, scale and the 50 mm calibration bar before using actual-size tiles. See the [drawing guide](09-pattern-studio.md).
+
+For a **Flat disk**, enter the flat stitch diameter and radial allowance. Enter **Flat opening cut diameter (mm)** only if you have the cut measurement. Leave it empty for a solid disk. The projected opening in Design is a reference only.
+
+Expand **Fabric layout & checklist**. Set the number of copies of the selected panel and enter usable fabric width in mm. The layout repeats the panel in rows with the same grain orientation. Cut area counts the pieces. Fabric consumed counts the full width over the row length, including offcuts. Allow extra space for cutting gaps and defects. Check each panel separately. Download the assembly checklist PDF and use the top-right help icon for illustrated steps.
 
 ## 3. Reports
 

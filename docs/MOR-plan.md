@@ -1,6 +1,6 @@
 # MOR redevelopment plan
 
-**Status — Phases 1 and 2 implemented.** See the [quick start](MOR-quick-start.md). The original 0.5.0 application is preserved on `avarohan-peak` at `cbe302f`. Sections 3–5 describe future work.
+**Status — Phases 1–3 implemented with the limits below.** See the [quick start](MOR-quick-start.md). The original 0.5.0 application is preserved on `avarohan-peak` at `cbe302f`. Sections 4–5 describe future work.
 
 ## The first session
 
@@ -51,7 +51,9 @@ Add spill-hole controls where applicable. Label the denominator of any percentag
 - Keep tiled A4/A3 and full-size PDF, SVG and DXF in Manufacture. Include panel quantities, IDs, orientation, registration and a 50 mm calibration bar on cutting sheets. Offer a printable PDF assembly checklist. Put illustrated cutting, stitching, reinforcement and assembly guidance behind the top-right Help icon.
 - Make **Estimate fabric weight** optional. It needs cut area and g/m². Offer the team's 76 g/m² nylon as a selectable example. Add separately supplied other-parts mass only when known. No mandatory material database or custom properties. Actual measured weight remains independent.
 
-**Acceptance** — Changing an applicable opening updates the preview and drawing together. Check panel boundaries, join alignment, scale and PDF page dimensions. Physically verify a print before releasing a pattern for use.
+**Implementation limits** — The deployed opening updates the canopy. An independently measured flat opening updates the disk drawing and exports. Curved gores require a checked external polygon. The layout repeats one panel in a fixed orientation.
+
+**Acceptance** — Check panel boundaries, join alignment, scale and PDF page dimensions. Physically verify a print before releasing a pattern for use.
 
 ## 4. Two editable Word reports
 
