@@ -1,4 +1,6 @@
-# MOR user manual
+# AVAROHAN 0.5.0 manual · Archive
+
+For the current MOR interface, open the [Phase 1 quick start](../MOR-quick-start.md).
 
 **Version 0.5.0 · Team Anantam Rocketry and Space Research (TARSR)**
 

@@ -1,22 +1,8 @@
 import { Reports } from "./Reports";
 import { Files } from "lucide-react";
-import { Records, recordPages } from "./Records";
-import { Flights } from "./Flights";
-import { operations, empty, type Operations } from "./operations";
-import {
-  GitBranch,
-  Boxes,
-  ClipboardList,
-  Package,
-  TriangleAlert,
-  Activity,
-} from "lucide-react";
-import "./operations.css";
 import { Patterns } from "./Patterns";
-import { Scissors } from "lucide-react";
-import "./pattern.css";
-import { References } from "./References";
-import { useState, useEffect, useRef } from "react";
+import { initial as initialPattern } from "./pattern";
+import { useState, useEffect, useRef, useMemo } from "react";
 import { createRoot } from "react-dom/client";
 import {
   BrowserRouter,
@@ -26,67 +12,123 @@ import {
   useNavigate,
 } from "react-router-dom";
 import {
-  LayoutDashboard,
+  Scissors,
+  CircleHelp,
+  PanelsTopLeft,
   Folders,
-  Rocket,
-  BookOpen,
-  HardDrive,
   Plus,
   Upload,
   Download,
-  ArrowUpRight,
-  ArrowRight,
   ChevronRight,
   Menu,
   X,
   Check,
+  Copy,
+  ChevronDown,
   Pencil,
   Trash2,
-  Copy,
-  Database,
-  ChevronDown,
 } from "lucide-react";
+import { create, revise } from "./project";
 import "@fontsource-variable/archivo/index.css";
 import "@fontsource-variable/geist/index.css";
 import "@fontsource-variable/geist-mono/index.css";
 import "./style.css";
 import { type Project, decode, download, encode } from "./project";
 import { load, persist, index } from "./storage";
-import { Editor, RocketForm } from "./Editors";
-import { Art } from "./Art";
 import { Studio } from "./Studio";
-import { models, modelRecord } from "./models";
-import { PanelsTopLeft as StudioIcon } from "lucide-react";
+import "./mor.css";
 const nav = [
-  ["/", "Dashboard", LayoutDashboard],
-  ["/projects", "Projects", Folders],
-  ["/rocket", "Rocket configuration", Rocket],
-  ["/library", "Canopy library", BookOpen],
-  ["/design", "Parachute design", StudioIcon],
-  ["/patterns", "Pattern studio", Scissors],
-  ["/architecture", "Recovery architecture", GitBranch],
-  ["/materials", "Materials & hardware", Boxes],
-  ["/bom", "Bill of materials", ClipboardList],
-  ["/inventory", "Inventory", Package],
-  ["/fmea", "FMEA", TriangleAlert],
-  ["/flights", "Flight analysis", Activity],
+  ["/design", "Design", PanelsTopLeft],
+  ["/patterns", "Manufacture", Scissors],
   ["/reports", "Reports", Files],
-  ["/storage", "Local storage", HardDrive],
+  ["/projects", "My designs", Folders],
 ] as const;
+const help = [
+  "Choose a canopy and enter the full descending mass. Rocket details are optional. Supply a documented projected-area coefficient for a steady descent estimate. Save each parachute separately, then use New to add another to the same project.",
+  "Select the parachute first. Practice panels are examples. Use independent flat measurements for a disk or import an SVG polygon. Print at actual size and measure the 50 mm bar before joining tiles. Projected diameter cannot be used as a cutting diameter.",
+  "These existing PDF tools read saved designs and drawings. Review the outline before downloading. Export JSON in My designs to keep an editable copy.",
+  "Open a project to switch to Design. New project starts a blank draft. Import JSON restores a backup. Export before switching browser profiles or clearing site data.",
+];
+const blank = () =>
+  create("Untitled project", "MOR-" + crypto.randomUUID().slice(0, 8), "TARSR");
+function Manufacture({
+  p,
+  save,
+  selected,
+  remember,
+}: {
+  p: Project;
+  save: (p: Project) => boolean;
+  selected?: string;
+  remember: (id: string) => void;
+}) {
+  const [owner, select] = useState(
+    selected ?? (p.pattern ? "" : (p.designs[0]?.id ?? "")),
+  );
+  const d = p.designs.find((x) => x.id === owner);
+  const pattern = d
+    ? (p.drawings?.[owner] ?? {
+        ...initialPattern(),
+        design: d.id + "@" + d.revision,
+      })
+    : p.pattern;
+  return (
+    <>
+      <label className="drawing-choice">
+        Drawing set
+        <select
+          value={owner}
+          onChange={(e) => {
+            select(e.target.value);
+            remember(e.target.value);
+          }}
+        >
+          <option value="">Project drawings</option>
+          {p.designs.map((x) => (
+            <option key={x.id} value={x.id}>
+              {x.inputs.name}
+            </option>
+          ))}
+        </select>
+      </label>
+      <Patterns
+        key={owner}
+        owner={owner}
+        p={{ ...p, pattern }}
+        save={(next) =>
+          save(
+            d
+              ? { ...p, drawings: { ...p.drawings, [owner]: next.pattern! } }
+              : next,
+          )
+        }
+      />
+    </>
+  );
+}
 const initial = load();
 function App() {
-  const path = useLocation().pathname;
-  const title = nav.find((n) => n[0] === path)?.[1] || "Dashboard";
+  const location = useLocation();
+  const path =
+    nav.find(([route]) => route === location.pathname)?.[0] ?? "/design";
+  const title = nav.find(([route]) => route === path)![1];
+  const [empty, reset] = useState(blank);
   const go = useNavigate();
   const [list, setList] = useState(initial.list),
     [active, setActive] = useState(initial.active),
     [error, warn] = useState(initial.error);
-  const p = list.find((x) => x.id === active) ?? list[0];
+  const p = list.find((x) => x.id === active) ?? empty;
+  const stored = list.some((x) => x.id === p.id);
+  const nearLimit = useMemo(
+    () => stored && new Blob([encode(p)]).size >= 1800000,
+    [p, stored],
+  );
+  const [selection, remember] = useState("");
+  const selected = p.designs.find((d) => d.id === selection)?.id;
   const [modal, show] = useState(""),
     [incoming, preview] = useState<Project>(),
     [menu, toggle] = useState(false),
     [search, query] = useState(""),
-    [sort, order] = useState(false),
     [conflict, block] = useState(false);
   const [draft, setDraft] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null),
@@ -143,41 +185,40 @@ function App() {
     setActive(id);
     show("");
   }
-  function save(item: Project, imported = false) {
-    const next = imported
-      ? item
-      : { ...item, updatedAt: new Date().toISOString() };
-    if (new Blob([encode(next)]).size > 2000000) {
-      show("Project exceeds 2 MB. Shorten notes before saving.");
-      return;
-    }
-    commit([next, ...list.filter((x) => x.id !== item.id)], item.id, () =>
-      persist(next),
-    );
-    if (
-      (path === "/design" ||
-        path === "/library" ||
-        path === "/patterns" ||
-        recordPages.includes(path) ||
-        path === "/flights") &&
-      !imported &&
-      modal !== "New project"
-    )
-      return;
-    if (path !== "/rocket" || modal === "New project" || imported) go("/");
-    else show("Configuration saved");
-  }
-  function saveOperations(data: Operations) {
-    if (!p) return false;
-    const parsed = operations.safeParse(data);
-    if (!parsed.success) throw Error(parsed.error.issues[0].message);
-    const next = { ...p, operations: parsed.data };
-    if (new Blob([encode(next)]).size > 2000000)
-      throw Error(
-        "Project exceeds 2 MB. Reduce the dataset or export it in a separate project.",
+  function save(item: Project, imported = false, auto = false) {
+    const old = list.find((x) => x.id === item.id);
+    try {
+      const next = imported
+        ? item
+        : auto
+          ? {
+              ...item,
+              history: item.history ?? [],
+              updatedAt: new Date().toISOString(),
+            }
+          : revise(old, item);
+      if (new Blob([encode(next)]).size > 2000000)
+        throw Error(
+          "Project exceeds 2 MB. Export a backup and start a new project.",
+        );
+      commit([next, ...list.filter((x) => x.id !== item.id)], item.id, () =>
+        persist(next),
       );
-    save(next);
-    return true;
+      if (imported) go("/design");
+      return true;
+    } catch (e) {
+      show(e instanceof Error ? e.message : "Could not save project.");
+      return false;
+    }
+  }
+  function start() {
+    reset(blank());
+    commit(list, "");
+    go("/design");
+  }
+  function activate(id: string) {
+    commit(list, id);
+    go("/design");
   }
   const duplicate = list.find((x) => x.id === incoming?.id);
   const matches = (s: string) => s.toLowerCase().includes(search.toLowerCase());
@@ -196,11 +237,7 @@ function App() {
         <Upload />
         Import JSON
       </button>
-      <button
-        type="button"
-        className="pink"
-        onClick={() => show("New project")}
-      >
+      <button type="button" className="pink" onClick={start}>
         <Plus />
         New project
       </button>
@@ -247,22 +284,17 @@ function App() {
           MOR
         </Link>
         <nav>
-          {nav.map(([url, label, Icon], i) => (
-            <div key={url}>
-              {i === 0 ? (
-                <small>Workspace</small>
-              ) : i === 2 ? (
-                <small>Engineering</small>
-              ) : i === 6 ? (
-                <small>Project records</small>
-              ) : i === 13 ? (
-                <small>System</small>
-              ) : null}
-              <NavLink to={url} onClick={() => toggle(false)}>
-                <Icon />
-                {label}
-              </NavLink>
-            </div>
+          <small>Workspace</small>
+          {nav.map(([url, label, Icon]) => (
+            <NavLink
+              key={url}
+              to={url}
+              className={path === url ? "active" : ""}
+              onClick={() => toggle(false)}
+            >
+              <Icon />
+              {label}
+            </NavLink>
           ))}
         </nav>
         <footer>
@@ -270,7 +302,7 @@ function App() {
           <br />
           Team Anantam Rocketry and Space Research
           <br />
-          Recovery Engineering Suite<small>v0.5.0</small>
+          Parachute design
         </footer>
       </aside>
       <main>
@@ -306,6 +338,7 @@ function App() {
                     commit(list, e.target.value);
                 }}
               >
+                {!stored && <option value={p.id}>New project</option>}
                 {list.map((x) => (
                   <option key={x.id} value={x.id}>
                     {x.name}
@@ -315,20 +348,22 @@ function App() {
               <ChevronDown />
             </label>
           )}
-          <span
-            className="status"
-            title={p && new Date(p.updatedAt).toLocaleString()}
-          >
+
+          <span className="status">
             {error || conflict ? (
               "Check storage"
-            ) : (
+            ) : draft ? (
+              "Unsaved changes"
+            ) : stored ? (
               <>
                 <Check />
-                {draft ? "Unsaved design" : "Saved locally"}
+                Saved locally
               </>
+            ) : (
+              "New draft"
             )}
           </span>
-          {p && (
+          {stored && (
             <button
               type="button"
               className="export"
@@ -339,6 +374,14 @@ function App() {
               <span>Export JSON</span>
             </button>
           )}
+          <button
+            type="button"
+            className="help"
+            aria-label="Help"
+            onClick={() => show("Help")}
+          >
+            <CircleHelp />
+          </button>
         </header>
         <article id="workspace" tabIndex={-1}>
           {conflict && (
@@ -365,165 +408,84 @@ function App() {
               )}
             </div>
           )}
+
           <div className="row heading">
             <h1>
               {title}
               <em>.</em>
             </h1>
-            {(path === "/" || path === "/projects") && actions}
+            {path === "/projects" && actions}
           </div>
-          {!p && path !== "/library" && (
-            <div className="box">
-              <h2>No projects yet</h2>
-              <p>Create a project or import a JSON backup to begin.</p>
-              {path !== "/" && path !== "/projects" && actions}
-            </div>
+          {nearLimit && (
+            <p role="alert">
+              This project is close to the 2 MB limit. Export JSON before adding
+              more designs.
+            </p>
           )}
-          {path === "/" && p && (
+          {path === "/design" && (
+            <Studio
+              key={p.id}
+              p={p}
+              stored={stored}
+              save={save}
+              setDraft={setDraft}
+              selected={selected}
+              remember={remember}
+            />
+          )}
+          {path === "/patterns" && (
+            <Manufacture
+              key={p.id}
+              p={p}
+              save={(next) => save(next, false, true)}
+              selected={selected}
+              remember={remember}
+            />
+          )}
+          {path === "/reports" && <Reports key={p.id} p={p} />}
+          {path === "/projects" && (
             <>
-              <div className="hero">
-                <Art />
-                <div className="content">
-                  <small>
-                    <i />
-                    Active project {p.sample && <strong>Sample</strong>}
-                  </small>
-                  <h2>{p.name}</h2>
-                  <div className="meta">
-                    {p.identifier} <span /> Rev.{" "}
-                    {String(p.revision).padStart(2, "0")} <span /> {p.author}
-                  </div>
-                  <button
-                    type="button"
-                    className="black"
-                    onClick={() => show("Project details")}
-                  >
-                    Open project <ArrowRight />
-                  </button>
-                </div>
-              </div>
-              <h2 className="quick">Quick access</h2>
-              <section className="tiles">
-                {(
-                  [
-                    [
-                      "Rocket configuration",
-                      "Edit dimensions, masses and flight inputs.",
-                      Rocket,
-                      "/rocket",
-                    ],
-                    [
-                      "Canopy library",
-                      "Browse canopy types and model availability.",
-                      BookOpen,
-                      "/library",
-                    ],
-                    [
-                      "Parachute design",
-                      "Create and compare recovery designs.",
-                      StudioIcon,
-                      "/design",
-                    ],
-                  ] as const
-                ).map(([name, desc, Icon, url]) => (
-                  <Link className="box tile" key={url} to={url}>
-                    <div className="row">
-                      <span>
-                        <Icon />
-                      </span>
-                      <ArrowUpRight />
-                    </div>
-                    <h3>{name}</h3>
-                    {desc}
-                  </Link>
-                ))}
-              </section>
-            </>
-          )}
-          {path === "/rocket" && p && (
-            <RocketForm key={p.id + p.updatedAt} p={p} save={save} />
-          )}
-          {p && (recordPages.includes(path) || path === "/flights") && (
-            <div className="ops" key={p.id + path}>
-              {path === "/flights" ? (
-                <Flights o={p.operations ?? empty()} commit={saveOperations} />
-              ) : (
-                <Records
-                  p={p}
-                  o={p.operations ?? empty()}
-                  commit={saveOperations}
-                  path={path}
-                />
-              )}
-            </div>
-          )}
-          {path === "/reports" && p && (
-            <Reports key={p.id + p.updatedAt} p={p} />
-          )}
-          {path === "/patterns" && p && (
-            <Patterns key={p.id} p={p} save={save} />
-          )}
-          {path === "/design" && p && (
-            <Studio key={p.id} p={p} save={save} setDraft={setDraft} />
-          )}
-          {path === "/library" && (
-            <>
-              <p>
-                Flat circular and hemispherical canopies support steady descent
-                estimates. Other types are available for documentation.
-              </p>
               {filter}
-              {p && <References key={p.id} p={p} save={save} search={search} />}
-              <section>
-                {models
-                  .map(modelRecord)
-                  .filter((t) => matches(t.name))
-                  .map((t) => (
-                    <div key={t.id} className="box">
-                      <BookOpen />
-                      <h3>{t.name}</h3>
-                      <p>{t.description}</p>
-                      <p>{t.modelVersion ?? "Catalogue only"}</p>
-                      <p>{t.limitation}</p>
-                      {p && (
-                        <Link to={"/design?model=" + t.id}>Start design →</Link>
-                      )}
-                    </div>
-                  ))}
-              </section>
-              {!models.some((id) => matches(modelRecord(id).name)) && (
-                <p>No canopy types match.</p>
+              {!list.length && (
+                <p>
+                  Save a parachute in <Link to="/design">Design</Link> or import
+                  an existing JSON file.
+                </p>
               )}
-            </>
-          )}
-          {path === "/projects" && !!list.length && (
-            <>
-              <div className="row">
-                {filter}
-                <button type="button" onClick={() => order(!sort)}>
-                  {sort ? "Name A–Z" : "Last updated"}
-                  <ChevronDown />
-                </button>
-              </div>
-              {[...list]
-                .sort((a, b) =>
-                  sort
-                    ? a.name.localeCompare(b.name)
-                    : b.updatedAt.localeCompare(a.updatedAt),
-                )
+              {list.length > 0 &&
+                !list.some((x) =>
+                  matches(
+                    x.name +
+                      " " +
+                      x.designs.map((d) => d.inputs.name).join(" "),
+                  ),
+                ) && <p>No matches.</p>}
+              {list
                 .filter((x) =>
-                  matches(x.name + " " + x.author + " " + x.identifier),
+                  matches(
+                    x.name +
+                      " " +
+                      x.designs.map((d) => d.inputs.name).join(" "),
+                  ),
                 )
                 .map((x) => (
-                  <div className="box row item" key={x.id}>
+                  <div key={x.id} className="item box row">
                     <div>
-                      <h3>
-                        {x.name} {x.sample && <strong>Sample</strong>}
-                      </h3>
-                      {x.identifier} · Rev. {x.revision} · {x.author} ·{" "}
-                      {new Date(x.updatedAt).toLocaleString()}
+                      <small>
+                        {x.designs.length} parachutes ·{" "}
+                        {new Date(x.updatedAt).toLocaleDateString()}
+                      </small>
+                      <h2>{x.name}</h2>
+                      {x.designs.map((d) => d.inputs.name).join(" · ")}
                     </div>
                     <div className="actions">
+                      <button
+                        type="button"
+                        className="pink"
+                        onClick={() => activate(x.id)}
+                      >
+                        Open
+                      </button>
                       <button
                         type="button"
                         aria-label={"Download " + x.name}
@@ -533,35 +495,36 @@ function App() {
                       </button>
                       <button
                         type="button"
+                        aria-label={"Rename " + x.name}
                         onClick={() => {
                           commit(list, x.id);
-                          show("Project details");
+                          show("Rename project");
                         }}
                       >
-                        Open <ArrowUpRight />
+                        <Pencil />
                       </button>
+                      <button
+                        type="button"
+                        aria-label={"Delete " + x.name}
+                        onClick={() => {
+                          commit(list, x.id);
+                          show("Delete project?");
+                        }}
+                      >
+                        <Trash2 />
+                      </button>
+                      {original(x.id) && (
+                        <button
+                          type="button"
+                          onClick={() => download(decode(original(x.id)!))}
+                        >
+                          Original backup
+                        </button>
+                      )}
                     </div>
                   </div>
                 ))}
-              {!list.some((x) =>
-                matches(x.name + " " + x.author + " " + x.identifier),
-              ) && <p>No matching projects.</p>}
             </>
-          )}
-          {path === "/storage" && (
-            <div className="box">
-              <Database />
-              <h2>
-                {list.length} projects ·{" "}
-                {(new Blob(list.map(encode)).size / 1024).toFixed(1)} KiB
-              </h2>
-              <p>
-                Estimated JSON size. Projects stay in this browser on this site.
-                Clearing site data removes saved work. Export each project
-                before changing devices.
-              </p>
-              <Link to="/projects">Manage projects →</Link>
-            </div>
           )}
         </article>
       </main>
@@ -572,41 +535,36 @@ function App() {
             <X />
           </button>
         </div>
-        {(modal === "New project" || modal === "Edit project") && (
-          <Editor p={modal === "Edit project" ? p : undefined} save={save} />
-        )}
-        {p && modal === "Project details" && (
+
+        {modal === "Help" && (
           <>
-            <h3>{p.name}</h3>
-            {p.identifier} · Rev. {p.revision} · {p.author}
-            <p>{p.notes}</p>
-            <p>Last updated {new Date(p.updatedAt).toLocaleString()}</p>
-            <div className="actions">
-              <button
-                type="button"
-                className="pink"
-                onClick={() => {
-                  show("");
-                  go("/rocket");
-                }}
-              >
-                <Rocket />
-                Rocket configuration
-              </button>
-              <button type="button" onClick={() => show("Edit project")}>
-                <Pencil />
-                Edit project
-              </button>
-              <button type="button" onClick={() => download(p)}>
-                <Download />
-                Export JSON
-              </button>
-              <button type="button" onClick={() => show("Delete project?")}>
-                <Trash2 />
-                Delete
-              </button>
-            </div>
+            <h3>{title}</h3>
+            <p>{help[nav.findIndex(([url]) => url === path)]}</p>
           </>
+        )}
+        {modal === "Rename project" && (
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              const name = String(
+                new FormData(e.currentTarget).get("name"),
+              ).trim();
+              if (name) save({ ...p, name });
+            }}
+          >
+            <label>
+              Project name
+              <input
+                name="name"
+                defaultValue={p.name}
+                required
+                maxLength={80}
+              />
+            </label>
+            <button className="pink" type="submit">
+              Save name
+            </button>
+          </form>
         )}
         {p && modal === "Delete project?" && (
           <>
@@ -618,6 +576,7 @@ function App() {
                 try {
                   if (conflict) throw Error();
                   persist(p, true);
+                  reset(blank());
                   commit(rest, rest[0]?.id || "");
                 } catch {
                   show("Unable to delete. Reload and check browser storage.");
@@ -631,7 +590,7 @@ function App() {
         {modal === "Import project" && incoming && (
           <>
             <h3>{incoming.name}</h3>
-            {incoming.identifier} · Rev. {incoming.revision} · {incoming.author}
+            {incoming.identifier} · {incoming.author}
             <p>
               {incoming.rocketConfigurations.length} rocket configurations ·{" "}
               {incoming.designs.length} designs
@@ -705,3 +664,10 @@ createRoot(document.getElementById("root")!).render(
 );
 if (import.meta.env.PROD && "serviceWorker" in navigator)
   navigator.serviceWorker.register("/sw.js").catch(console.error);
+function original(id: string) {
+  try {
+    return localStorage.getItem("mor:original:" + id);
+  } catch {
+    return null;
+  }
+}

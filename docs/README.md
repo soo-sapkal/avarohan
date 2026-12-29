@@ -1,10 +1,10 @@
 # MOR — Recovery Engineering Suite
 
-Start with the [MOR redevelopment plan](MOR-plan.md) for the proposed product. The numbered documents describe the original AVAROHAN scope and implementation.
+Start with the [MOR quick start](MOR-quick-start.md) and [redevelopment plan](MOR-plan.md).
 
-For the released application, see the [user manual and feature index](manual/README.md), [worked example](manual/01-first-project.md) and [formula reference](manual/06-formulas.md).
+## Original AVAROHAN specification
 
-Implementation specification for TARSR. Build a static, offline-capable (after initial load), browser-first engineering workspace. No backend, accounts, telemetry collection, external database or paid APIs. Vercel serves the compiled application. The name and stack are provisional choices.
+The numbered documents and [archived manual](manual/README.md) describe the inherited application. Implementation specification for TARSR. Build a static, offline-capable (after initial load), browser-first engineering workspace. No backend, accounts, telemetry collection, external database or paid APIs. Vercel serves the compiled application. The name and stack are provisional choices.
 
 ## Reading order
 1. `01-product-requirements.md` — scope and workflows

@@ -1,6 +1,6 @@
 # MOR redevelopment plan
 
-**Status — proposed.** The name change is complete. The original 0.5.0 application is preserved on `avarohan-peak` at `cbe302f`. This document sets the direction for subsequent development on `main`. The [existing manual](manual/README.md) covers the inherited application.
+**Status — Phase 1 implemented.** See the [quick start](MOR-quick-start.md). The original 0.5.0 application is preserved on `avarohan-peak` at `cbe302f`. Sections 2–5 describe future work.
 
 ## The first session
 

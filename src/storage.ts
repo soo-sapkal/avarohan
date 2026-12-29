@@ -1,4 +1,4 @@
-import { create, decode, encode, type Project } from "./project";
+import { decode, encode, type Project } from "./project";
 const prefix = "avarohan:project:";
 export function index(list: Project[], active: string) {
   localStorage.setItem(
@@ -11,8 +11,21 @@ export function index(list: Project[], active: string) {
   );
 }
 export function persist(p: Project, remove = false) {
-  if (remove) localStorage.removeItem(prefix + p.id);
-  else localStorage.setItem(prefix + p.id, encode(p));
+  if (remove) {
+    localStorage.removeItem(prefix + p.id);
+    localStorage.removeItem("mor:original:" + p.id);
+  } else {
+    const key = prefix + p.id;
+    const raw = localStorage.getItem(key);
+    if (
+      raw &&
+      JSON.parse(raw).schemaVersion < 3 &&
+      (p.history || p.drawings) &&
+      !localStorage.getItem("mor:original:" + p.id)
+    )
+      localStorage.setItem("mor:original:" + p.id, raw);
+    localStorage.setItem(key, encode(p));
+  }
 }
 export function load() {
   const list: Project[] = [];
@@ -30,11 +43,6 @@ export function load() {
       }
     }
     list.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
-    if (!keys.length && !localStorage.getItem("avarohan:index")) {
-      const p = create("Kestrel I", "TAR-001", "TARSR", true);
-      list.push(p);
-      persist(p);
-    }
     active = JSON.parse(
       localStorage.getItem("avarohan:settings") || "{}",
     )?.active;

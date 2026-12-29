@@ -2,7 +2,13 @@ import { metric, displayUnit, convert, choices, type Units } from "./project";
 import Papa from "papaparse";
 import { useState } from "react";
 const keys = ["Expected apogee", "Descent rate", "Rocket mass", "Length"];
-export function Mapping({ units }: { units: Units }) {
+export function Mapping({
+  units,
+  apply,
+}: {
+  units: Units;
+  apply?: (data: Record<string, string>, notes: string) => void;
+}) {
   const [source, setSource] = useState<Units>(metric);
   const [rows, set] = useState<string[][]>([]),
     [file, name] = useState(""),
@@ -167,19 +173,24 @@ export function Mapping({ units }: { units: Units }) {
                 notify("Shorten the source notes first.");
                 return;
               }
+              const mapped: Record<string, string> = {};
               for (const i of picked) {
                 const el = form.elements.namedItem(keys[i]) as HTMLInputElement;
-                el.value = String(
+                mapped[keys[i]] = String(
                   convert(
                     Number(values[i]),
                     displayUnit(keys[i], source),
                     displayUnit(keys[i], units),
                   ),
                 );
-                el.setCustomValidity("");
+                if (!apply) {
+                  el.value = mapped[keys[i]];
+                  el.setCustomValidity("");
+                }
               }
-              notes.value = record;
-              notify("Mapped. Review the fields and save configuration.");
+              if (apply) apply(mapped, record);
+              else notes.value = record;
+              notify("Mapped. Review the fields before saving.");
             }}
           >
             Apply selected values

@@ -1,6 +1,6 @@
 import { useState, useRef } from "react";
 import { Download, Upload, Undo2, Plus, Trash2 } from "lucide-react";
-import { type Project, encode, stale } from "./project";
+import { type Project, stale } from "./project";
 import {
   type Pattern,
   type Panel,
@@ -22,9 +22,11 @@ const message = (e: unknown) =>
 export function Patterns({
   p,
   save,
+  owner,
 }: {
   p: Project;
-  save: (p: Project) => void;
+  save: (p: Project) => boolean;
+  owner?: string;
 }) {
   const [s, set] = useState(p.pattern ?? initial),
     [notice, tell] = useState(""),
@@ -65,13 +67,8 @@ export function Patterns({
       );
       return;
     }
-    const project = { ...p, pattern: next };
-    if (new Blob([encode(project)]).size > 2000000) {
-      set(s);
-      tell("Project exceeds 2 MB. Reduce imported points.");
-      return;
-    }
-    save(project);
+    // The parent checks the size of the complete project, including other sets.
+    if (!save({ ...p, pattern: next })) set(s);
   }
   function patch(change: Partial<Panel>) {
     update({
@@ -342,15 +339,17 @@ export function Patterns({
               value={s.design}
               onChange={(e) => update({ design: e.target.value })}
             >
-              <option value="">Independent</option>
+              {!owner && <option value="">Independent</option>}
               {s.design && !linked && (
                 <option value={s.design}>Prior revision</option>
               )}
-              {p.designs.map((x) => (
-                <option key={x.id} value={x.id + "@" + x.revision}>
-                  {x.inputs.name} R{x.revision}
-                </option>
-              ))}
+              {p.designs
+                .filter((x) => !owner || owner === x.id)
+                .map((x) => (
+                  <option key={x.id} value={x.id + "@" + x.revision}>
+                    {x.inputs.name} R{x.revision}
+                  </option>
+                ))}
             </select>
           </label>
           <p>Link for traceability only. Review dimensions independently.</p>

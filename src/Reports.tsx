@@ -17,15 +17,22 @@ const routes = {
   frr: "/inventory",
 };
 export function Reports({ p }: { p: Project }) {
-  const [type, choose] = useState<Report>("recovery"),
+  const [type, choose] = useState<Report>("parachute"),
     [busy, wait] = useState(false),
     [status, notify] = useState("");
+  const [drawing, pick] = useState(
+    p.pattern ? "" : (p.designs.find((d) => p.drawings?.[d.id])?.id ?? ""),
+  );
+  const source =
+    type === "manufacturing" && drawing
+      ? { ...p, pattern: p.drawings?.[drawing] }
+      : p;
   const worker = useRef<Worker | null>(null);
   useEffect(() => () => worker.current?.terminate(), []);
   let data: ReturnType<typeof buildReport> | undefined,
     error = "";
   try {
-    data = buildReport(p, type);
+    data = buildReport(source, type);
   } catch (e) {
     error = (e as Error).message;
   }
@@ -67,7 +74,7 @@ export function Reports({ p }: { p: Project }) {
         setTimeout(() => URL.revokeObjectURL(a.href), 60000);
         stop("Generated " + a.download);
       };
-      job.postMessage({ project: p, type });
+      job.postMessage({ project: source, type });
     } catch (e) {
       stop((e as Error).message);
     }
@@ -75,8 +82,8 @@ export function Reports({ p }: { p: Project }) {
   return (
     <div className="reports">
       <div className="report-list box">
-        <small>Document library</small>
-        {(Object.keys(reports) as Report[]).map((k, i) => (
+        <small>Existing PDF tools</small>
+        {(["parachute", "manufacturing"] as Report[]).map((k, i) => (
           <button
             type="button"
             key={k}
@@ -98,6 +105,28 @@ export function Reports({ p }: { p: Project }) {
             <i /> {p.identifier} · R{p.revision}
           </small>
           <h2>{reports[type]}</h2>
+          {type === "manufacturing" && (
+            <label className="drawing-choice">
+              Drawing set
+              <select
+                disabled={busy}
+                value={drawing}
+                onChange={(e) => {
+                  pick(e.target.value);
+                  notify("");
+                }}
+              >
+                <option value="">Project drawings</option>
+                {p.designs
+                  .filter((x) => p.drawings?.[x.id])
+                  .map((x) => (
+                    <option key={x.id} value={x.id}>
+                      {x.inputs.name}
+                    </option>
+                  ))}
+              </select>
+            </label>
+          )}
           <p>
             {p.name} · {p.author} · {p.updatedAt.slice(0, 10)}
           </p>

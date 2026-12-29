@@ -66,7 +66,11 @@ export function Results({
             {blocked ? (
               <p>{blocked}</p>
             ) : r.status !== "ok" ? (
-              <p>{r.reason}</p>
+              <p>
+                {!v.mass && v.solver
+                  ? "Start with the descending mass, target speed and air density. Add a projected-area coefficient and its source."
+                  : r.reason}
+              </p>
             ) : (
               <>
                 <h3>Steady descent estimate</h3>

@@ -1,14 +1,12 @@
 import { Results, showNumber } from "./Results";
 import { Fabric, estimate } from "./fabric";
-import { modes } from "./models";
-import { RocketForm } from "./Editors";
-import { useState, useEffect } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { RocketDetails } from "./RocketDetails";
+import { solver } from "./descent";
+import { useState, useEffect, useRef } from "react";
 import {
   Plus,
   Copy,
   Trash2,
-  Columns2,
   ChevronLeft,
   ChevronRight,
   Save,
@@ -17,7 +15,6 @@ import {
   models,
   modelRecord,
   areas,
-  assemblies,
   inputs,
   fields,
   assess,
@@ -25,17 +22,20 @@ import {
   type Model,
 } from "./models";
 import {
-  measures,
-  unit,
-  encode,
+  rocket as rocketSchema,
   stale,
   type Project,
   type Design,
+  type RocketConfig,
 } from "./project";
 import { Canopy } from "./Canopy";
 import "./studio.css";
 const blank = (model: Model): Inputs => ({
   name: "",
+  mode: "Single",
+  count: 1,
+  area: "Projected area",
+  solver: modelRecord(model).modelVersion ? solver : undefined,
   model,
   assembly: "Rocket",
   material: "",
@@ -115,27 +115,40 @@ function Compare({ a, b, p }: { a: Design; b: Design; p: Project }) {
     </div>
   );
 }
+
+const emptyRocket = (): RocketConfig => ({
+  revision: "1",
+  values: {},
+  source: "",
+});
 export function Studio({
   p,
   save,
+  stored,
   setDraft,
+  selected,
+  remember,
 }: {
-  setDraft: (value: boolean) => void;
   p: Project;
-  save: (p: Project) => void;
+  save: (p: Project) => boolean;
+  stored: boolean;
+  setDraft: (v: boolean) => void;
+  selected?: string;
+  remember: (id: string) => void;
 }) {
-  const [params, setParams] = useSearchParams();
-  const requested = models.find((m) => m === params.get("model"));
-  const first = requested ? undefined : p.designs[0];
-  const [id, select] = useState(first?.id),
-    [v, set] = useState(first?.inputs ?? blank(requested ?? models[0])),
+  const first = p.designs.find((d) => d.id === selected) ?? p.designs[0];
+  const [id, select] = useState<string | undefined>(first?.id),
+    [v, set] = useState(first?.inputs ?? blank("hemispherical")),
+    [rocket, configure] = useState(p.rocketConfigurations[0] ?? emptyRocket()),
     [other, compare] = useState(""),
-    [tab, switchTab] = useState(0),
     [notice, notify] = useState(""),
     [dirty, edit] = useState(false);
+  const naming = useRef<HTMLDialogElement>(null);
   const current = p.designs.find((d) => d.id === id),
-    second = p.designs.find((d) => d.id === other),
-    rocket = p.rocketConfigurations[0];
+    second = p.designs.find((d) => d.id === other);
+  useEffect(() => {
+    if (id) remember(id);
+  }, [id, remember]);
   useEffect(() => {
     setDraft(dirty);
     if (!dirty) return;
@@ -146,7 +159,7 @@ export function Studio({
     function leave(e: MouseEvent) {
       if (
         e.target instanceof Element &&
-        e.target.closest("a[href]") &&
+        e.target.closest("a[href]:not([target]):not(.skip)") &&
         !e.ctrlKey &&
         !e.metaKey &&
         !confirm("Discard unsaved design changes?")
@@ -165,8 +178,6 @@ export function Studio({
   }, [dirty, setDraft]);
   const outdated = current && stale(current, rocket);
   const model = modelRecord(v.model);
-  const numbers = Object.keys(fields) as (keyof typeof fields)[];
-  const invalid = numbers.some((k) => v[k] !== undefined && !(v[k]! > 0));
   const referenceMissing = v.cd !== undefined && (!v.area || !v.source.trim());
 
   function patch(change: Partial<Inputs>) {
@@ -182,10 +193,10 @@ export function Studio({
     if (m !== v.model)
       patch({
         model: m,
-        solver: undefined,
+        solver: modelRecord(m).modelVersion ? solver : undefined,
         candidate: undefined,
         source: "",
-        area: undefined,
+        area: "Projected area",
         cd: undefined,
       });
   }
@@ -202,30 +213,40 @@ export function Studio({
     edit(copy);
     notify("");
     compare("");
-    switchTab(0);
-    setParams({}, { replace: true });
+
+    configure(p.rocketConfigurations[0] ?? emptyRocket());
   }
-  function submit() {
-    if (!rocket) return;
-    if (current && current.revision === Number.MAX_SAFE_INTEGER) {
-      notify("Revision limit reached. Duplicate this design.");
-      return;
-    }
-    const parsed = inputs.safeParse(v);
-    if (!parsed.success) {
-      notify("Check the design name, measurements and reference.");
-      switchTab(0);
+  function submit(name: string, projectName: string) {
+    const parsed = inputs.safeParse({ ...v, name });
+    if (
+      !parsed.success ||
+      !projectName.trim() ||
+      !rocketSchema.safeParse(rocket).success
+    ) {
+      notify("Check names, measurements and coefficient source.");
       return;
     }
     if (
       outdated &&
       !confirm(
-        "Link this revision to the current rocket configuration? Review recovery mass separately.",
+        "Rocket details changed. Confirm the descending mass and target still apply before saving.",
       )
     )
       return;
     if (!current && p.designs.length >= 24) {
-      notify("Project limit reached (24 designs).");
+      naming.current?.close();
+      notify("This project already contains 24 designs.");
+      return;
+    }
+    if (
+      current &&
+      JSON.stringify(parsed.data) ===
+        JSON.stringify(inputs.parse(current.inputs)) &&
+      !outdated
+    ) {
+      naming.current?.close();
+      edit(false);
+      notify("No changes to save.");
       return;
     }
     const now = new Date().toISOString();
@@ -238,20 +259,20 @@ export function Studio({
       rocket,
       catalogueVersion: 1,
     };
-    const updated = {
-      ...p,
-      designs: [next, ...p.designs.filter((d) => d.id !== id)],
-    };
-    if (new Blob([encode(updated)]).size > 2000000) {
-      notify("Project exceeds 2 MB. Shorten notes or remove an alternative.");
+    naming.current?.close();
+    if (
+      !save({
+        ...p,
+        name: projectName.trim(),
+        rocketConfigurations: [rocket],
+        designs: [next, ...p.designs.filter((d) => d.id !== id)],
+      })
+    )
       return;
-    }
-    save(updated);
     select(next.id);
     set(next.inputs);
     edit(false);
-    notify("Revision " + next.revision + " recorded");
-    setParams({}, { replace: true });
+    notify("Design recorded · " + next.inputs.name);
   }
   function numeric(k: keyof typeof fields) {
     const bad = v[k] !== undefined && !(v[k]! > 0);
@@ -274,25 +295,42 @@ export function Studio({
       </label>
     );
   }
+
+  const canSave =
+    rocketSchema.safeParse(rocket).success &&
+    inputs.safeParse({
+      ...v,
+      name: current ? v.name : v.name.trim() || "Draft",
+    }).success;
+  const mass = rocket.values["Rocket mass"],
+    rate = rocket.values["Descent rate"];
+  const ref = p.references?.filter((r) => r.model === v.model) ?? [];
+  const index = models.indexOf(v.model);
   return (
     <div className="studio">
       <div className="tools">
-        <select
-          aria-label="Saved design"
-          value={id ?? ""}
-          onChange={(e) => open(p.designs.find((d) => d.id === e.target.value))}
-        >
-          <option value="">New design</option>
-          {p.designs.map((d) => (
-            <option key={d.id} value={d.id}>
-              {d.inputs.name} · R{d.revision}
-            </option>
-          ))}
-        </select>
-        <button type="button" onClick={() => open()}>
-          <Plus />
-          New
-        </button>
+        {p.designs.length > 0 && (
+          <>
+            <select
+              aria-label="Saved design"
+              value={id ?? ""}
+              onChange={(e) =>
+                open(p.designs.find((d) => d.id === e.target.value))
+              }
+            >
+              <option value="">New design</option>
+              {p.designs.map((d) => (
+                <option key={d.id} value={d.id}>
+                  {d.inputs.name}
+                </option>
+              ))}
+            </select>
+            <button type="button" onClick={() => open()}>
+              <Plus />
+              New
+            </button>
+          </>
+        )}
         {current && (
           <>
             <button type="button" onClick={() => open(current, true)}>
@@ -309,7 +347,8 @@ export function Studio({
                   )
                 ) {
                   const designs = p.designs.filter((d) => d.id !== id);
-                  save({ ...p, designs });
+                  if (!save({ ...p, designs })) return;
+                  configure(p.rocketConfigurations[0] ?? emptyRocket());
                   select(designs[0]?.id);
                   set(designs[0]?.inputs ?? blank(v.model));
                   edit(false);
@@ -324,7 +363,6 @@ export function Studio({
         )}
         {current && p.designs.length > 1 && (
           <>
-            <Columns2 />
             <select
               aria-label="Compare with"
               value={other}
@@ -341,357 +379,268 @@ export function Studio({
             </select>
           </>
         )}
-        {!second && (
-          <button
-            type="button"
-            className="pink"
-            disabled={
-              !rocket ||
-              invalid ||
-              !inputs.safeParse(v).success ||
-              referenceMissing ||
-              !v.name.trim() ||
-              (!dirty && !!current && !outdated)
-            }
-            onClick={submit}
-          >
-            <Save />
-            {outdated ? "Relink & save" : "Save design"}
-          </button>
-        )}
+        <button
+          type="button"
+          className="pink"
+          disabled={!canSave}
+          onClick={() =>
+            current ? submit(v.name, p.name) : naming.current?.showModal()
+          }
+        >
+          <Save />
+          {outdated ? "Review & save" : "Save design"}
+        </button>
       </div>
-      {!rocket && (
-        <details className="hint">
-          <summary>Link a rocket before saving · Add configuration</summary>
-          <RocketForm p={p} save={save} />
-        </details>
-      )}
-      {outdated && (
-        <p role="alert">
-          Stale rocket inputs · Revision {current.rocket.revision} differs from
-          the current configuration. Review the mass and assumptions before
-          relinking.
-        </p>
-      )}
       <div role="status">
-        {notice ||
-          (dirty
-            ? "Unsaved design · Export includes saved revisions only."
-            : "")}
+        {!canSave
+          ? "Check positive measurements and supply a source for any coefficient."
+          : notice || (dirty ? "Unsaved changes" : "")}
       </div>
-      {second && current ? (
-        <Compare a={current} b={second} p={p} />
-      ) : (
-        <>
-          <div className="tabs">
-            {["Inputs", "Canopy", "Results"].map((label, i) => (
-              <button
-                type="button"
-                key={label}
-                className={tab === i ? "black" : ""}
-                onClick={() => switchTab(i)}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-          <div className={"panels tab" + tab}>
-            <div className="box controls">
-              <small>
-                <i />
-                Design inputs
-              </small>
-              <label>
-                Design name
-                <input
-                  placeholder="e.g. Main canopy"
-                  maxLength={80}
-                  value={v.name}
-                  onChange={(e) => patch({ name: e.target.value })}
-                />
-              </label>
-              <label>
-                Canopy type
-                <select
-                  value={v.model}
-                  onChange={(e) => choose(e.target.value as Model)}
-                >
-                  {models.map((m) => (
-                    <option value={m} key={m}>
-                      {modelRecord(m).name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label>
-                Recovery assembly
-                <select
-                  value={v.assembly}
-                  onChange={(e) =>
+      <RocketDetails
+        rocket={rocket}
+        update={(r) => {
+          configure(r);
+          edit(true);
+          notify("");
+        }}
+      />
+      <div className="mor-grid">
+        <div className="box inputs">
+          <small>
+            <i /> Parachute
+          </small>
+          {current && (
+            <label>
+              Design name
+              <input
+                value={v.name}
+                maxLength={80}
+                onChange={(e) => patch({ name: e.target.value })}
+              />
+            </label>
+          )}
+          <label>
+            Canopy type
+            <select
+              value={v.model}
+              onChange={(e) => choose(e.target.value as Model)}
+            >
+              {models.map((m) => (
+                <option key={m} value={m}>
+                  {modelRecord(m).name}
+                </option>
+              ))}
+            </select>
+          </label>
+          {numeric("mass")}
+          {current && (v.mode !== "Single" || v.count !== 1) && (
+            <p className="hint">
+              Imported configuration · {v.mode ?? "unspecified"} · count{" "}
+              {v.count ?? "unspecified"}. Estimates require one independent
+              canopy. Start a new design to calculate one.
+            </p>
+          )}
+          {mass !== undefined && mass > 0 && (
+            <button
+              type="button"
+              className="text"
+              onClick={() => {
+                if (
+                  confirm(
+                    "Use " +
+                      mass +
+                      " kg as the full descending mass including recovery gear?",
+                  )
+                )
+                  patch({ mass });
+              }}
+            >
+              Use rocket mass · {mass} kg
+            </button>
+          )}
+          {numeric("target")}
+          {rate !== undefined && rate > 0 && (
+            <button
+              type="button"
+              className="text"
+              onClick={() => patch({ target: rate })}
+            >
+              Use recorded rate · {rate} m/s
+            </button>
+          )}
+          {numeric("density")}
+          {ref.length > 0 && (
+            <label>
+              Project coefficient
+              <select
+                value=""
+                onChange={(e) => {
+                  const r = ref.find((t) => t.id === e.target.value);
+                  if (r)
                     patch({
-                      assembly: e.target.value as Inputs["assembly"],
-                      mass: undefined,
-                    })
+                      cd: r.cd,
+                      area: r.area,
+                      source: r.source,
+                      referenceId: r.id,
+                      referenceRevision: r.revision,
+                    });
+                }}
+              >
+                <option value="">Copy a reference…</option>
+                {ref.map((r) => (
+                  <option key={r.id} value={r.id}>
+                    {r.cd} · {r.source}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+          {numeric("cd")}
+          {v.cd !== undefined && (
+            <>
+              <label>
+                Area convention
+                <select
+                  value={v.area ?? ""}
+                  onChange={(e) =>
+                    patch({ area: e.target.value as Inputs["area"] })
                   }
                 >
-                  {assemblies.map((a) => (
+                  <option disabled value="">
+                    Choose area
+                  </option>
+                  {areas.map((a) => (
                     <option key={a}>{a}</option>
                   ))}
                 </select>
               </label>
               <label>
-                Configuration type
-                <select
-                  value={v.mode ?? ""}
-                  onChange={(e) =>
-                    patch({
-                      mode: (e.target.value || undefined) as Inputs["mode"],
-                    })
-                  }
-                >
-                  <option value="">Unspecified</option>
-                  {modes.map((m) => (
-                    <option key={m}>{m}</option>
-                  ))}
-                </select>
+                Coefficient source
+                <input
+                  maxLength={400}
+                  value={v.source}
+                  onChange={(e) => patch({ source: e.target.value })}
+                />
               </label>
-              {v.mode && (
-                <>
-                  <label>
-                    Assembly name
-                    <input
-                      maxLength={80}
-                      placeholder="e.g. Booster"
-                      value={v.group ?? ""}
-                      onChange={(e) => patch({ group: e.target.value })}
-                    />
-                  </label>
-                  <label>
-                    Stage / canopy role
-                    <input
-                      maxLength={80}
-                      placeholder="e.g. Stage 1 drogue"
-                      value={v.role ?? ""}
-                      onChange={(e) => patch({ role: e.target.value })}
-                    />
-                  </label>
-                  <label>
-                    Identical canopies
-                    <input
-                      type="number"
-                      min="1"
-                      value={v.count ?? ""}
-                      onChange={(e) =>
-                        patch({
-                          count: e.target.value ? +e.target.value : undefined,
-                        })
-                      }
-                    />
-                  </label>
-                  <p>Save a separate design for each role and recovery mass.</p>
-                </>
-              )}
-              {numeric("mass")}
-              {v.assembly === "Rocket" &&
-                rocket?.values["Recovery mass"] !== undefined && (
-                  <button
-                    type="button"
-                    className="text"
-                    onClick={() =>
-                      patch({ mass: rocket.values["Recovery mass"] })
-                    }
-                  >
-                    Use rocket mass · {rocket.values["Recovery mass"]} kg
-                  </button>
-                )}
-              {numeric("target")}
-              {rocket?.values["Descent rate"] !== undefined && (
-                <button
-                  type="button"
-                  className="text"
-                  onClick={() =>
-                    patch({ target: rocket.values["Descent rate"] })
-                  }
-                >
-                  Use recorded rate · {rocket.values["Descent rate"]} m/s
-                </button>
-              )}
-              {numeric("density")}
-            </div>
-            <div className="center">
-              <div className="plate">
-                <div className="row">
-                  <small>Fig. 0{models.indexOf(v.model) + 1}</small>
-                  <strong>Illustration</strong>
-                </div>
-                <Canopy model={v.model} />
-                <div className="row">
-                  <button
-                    type="button"
-                    aria-label="Previous canopy"
-                    onClick={() =>
-                      choose(models[(models.indexOf(v.model) + 8) % 9])
-                    }
-                  >
-                    <ChevronLeft />
-                  </button>
-                  <h3>{model.name}</h3>
-                  <button
-                    type="button"
-                    aria-label="Next canopy"
-                    onClick={() =>
-                      choose(models[(models.indexOf(v.model) + 1) % 9])
-                    }
-                  >
-                    <ChevronRight />
-                  </button>
-                </div>
-                <p>{model.description} · Not to scale</p>
-              </div>
-              <div className="box">
-                <small>Configuration</small>
-                <h3>{p.name}</h3>
-                <Link to="/rocket">
-                  {rocket
-                    ? "Rocket revision " + rocket.revision
-                    : "Add configuration"}{" "}
-                  →
-                </Link>
-                {current && (
-                  <details className="snapshot">
-                    <summary>
-                      Saved rocket inputs · {current.rocket.revision}
-                    </summary>
-                    {measures.map(
-                      (k) =>
-                        current.rocket.values[k] !== undefined && (
-                          <p key={k}>
-                            {k} · {current.rocket.values[k]} {unit(k)}
-                          </p>
-                        ),
-                    )}
-                    {current.rocket.sections?.map((s) => (
-                      <p key={s.id}>
-                        Section {s.id} · {s.mass} kg
-                      </p>
-                    ))}
-                    <p>
-                      {current.rocket.source || "No source notes recorded."}
-                    </p>
-                  </details>
-                )}
-                {current && (
-                  <p>
-                    Design R{current.revision} ·{" "}
-                    {new Date(current.updatedAt).toLocaleString()}
-                  </p>
-                )}
-              </div>
-            </div>
-            <div className="side">
-              <Results
-                v={v}
-                patch={patch}
-                blocked={
-                  outdated
-                    ? "Stale configuration. Relink before calculating."
-                    : !rocket
-                      ? "Add a rocket configuration first."
-                      : ""
-                }
-                revision={dirty || !current ? "Draft" : "R" + current.revision}
-              />
-              <Fabric materials={p.operations?.material} v={v} patch={patch} />
-              <div className="box">
-                <small>Reference · v{model.catalogueVersion}</small>
-                {p.references?.some((r) => r.model === v.model) && (
-                  <label>
-                    Project coefficient
-                    <select
-                      value=""
-                      onChange={(e) => {
-                        const ref = p.references?.find(
-                          (r) => r.id === e.target.value,
-                        );
-                        if (ref)
-                          patch({
-                            cd: ref.cd,
-                            area: ref.area,
-                            source: ref.source,
-                            referenceId: ref.id,
-                            referenceRevision: ref.revision,
-                          });
-                      }}
-                    >
-                      <option value="">Copy a reference…</option>
-                      {p.references
-                        .filter((r) => r.model === v.model)
-                        .map((r) => (
-                          <option value={r.id} key={r.id}>
-                            Cd {r.cd} · {r.source}
-                          </option>
-                        ))}
-                    </select>
-                  </label>
-                )}
-                {v.referenceId && (
-                  <p>
-                    Copied R{v.referenceRevision} ·{" "}
-                    {p.references?.find((r) => r.id === v.referenceId)
-                      ?.revision === v.referenceRevision
-                      ? "Current reference"
-                      : "Archived reference"}
-                  </p>
-                )}
-                <Link to="/library">Manage references →</Link>
-                <p>
-                  No built-in coefficient. Custom values are unreviewed and
-                  cleared on canopy change.
+              {referenceMissing && (
+                <p className="bad">
+                  Include the reference area, source and conditions.
                 </p>
-                <label>
-                  Area convention
-                  <select
-                    value={v.area ?? ""}
-                    onChange={(e) =>
-                      patch({
-                        area: (e.target.value || undefined) as Inputs["area"],
-                      })
-                    }
-                  >
-                    <option value="">Select area</option>
-                    {areas.map((a) => (
-                      <option key={a}>{a}</option>
-                    ))}
-                  </select>
-                </label>
-                <label>
-                  Coefficient source
-                  <input
-                    placeholder="Citation and applicability"
-                    maxLength={400}
-                    value={v.source}
-                    onChange={(e) => patch({ source: e.target.value })}
-                  />
-                </label>
-                {numeric("cd")}
-                {referenceMissing && (
-                  <span className="bad">
-                    Select an area and enter a source for Cd.
-                  </span>
-                )}
-                <label>
-                  Assumptions
-                  <textarea
-                    maxLength={800}
-                    value={v.notes}
-                    placeholder="Environment, uncertainty…"
-                    onChange={(e) => patch({ notes: e.target.value })}
-                  />
-                </label>
-              </div>
-            </div>
+              )}
+            </>
+          )}
+          <details>
+            <summary>Role and notes</summary>
+            <label>
+              Parachute role
+              <input
+                maxLength={80}
+                placeholder="Main, drogue or payload"
+                value={v.role ?? ""}
+                onChange={(e) => patch({ role: e.target.value })}
+              />
+            </label>
+            <label>
+              Assumptions
+              <textarea
+                maxLength={800}
+                value={v.notes}
+                onChange={(e) => patch({ notes: e.target.value })}
+              />
+            </label>
+          </details>
+        </div>
+        <div className="plate">
+          <div className="row">
+            <small>Canopy / 0{index + 1}</small>
+            <strong>Illustration</strong>
           </div>
-        </>
+          <Canopy model={v.model} />
+          <div className="row">
+            <button
+              type="button"
+              aria-label="Previous canopy"
+              onClick={() =>
+                choose(models[(index + models.length - 1) % models.length])
+              }
+            >
+              <ChevronLeft />
+            </button>
+            <h2>{model.name}</h2>
+            <button
+              type="button"
+              aria-label="Next canopy"
+              onClick={() => choose(models[(index + 1) % models.length])}
+            >
+              <ChevronRight />
+            </button>
+          </div>
+          <p>{model.description}</p>
+        </div>
+        <div className="side">
+          <Results
+            v={{ ...v, name: v.name.trim() || "Draft" }}
+            patch={patch}
+            revision={dirty || !current ? "Draft" : "Saved"}
+            blocked={
+              outdated
+                ? "Rocket details changed. Check the descending mass and target, then review and save."
+                : ""
+            }
+          />
+          <details className="box weight">
+            <summary>Estimate fabric weight</summary>
+            <Fabric materials={p.operations?.material} v={v} patch={patch} />
+          </details>
+        </div>
+      </div>
+      {current && second && <Compare a={current} b={second} p={p} />}
+      {!current && (
+        <dialog ref={naming}>
+          <h2>Save design</h2>
+          <form
+            key={String(stored) + v.name}
+            onSubmit={(e) => {
+              e.preventDefault();
+              const data = new FormData(e.currentTarget);
+              const name = String(data.get("name")).trim();
+              submit(
+                name,
+                stored ? p.name : String(data.get("project")).trim() || name,
+              );
+            }}
+          >
+            <label>
+              Design name
+              <input
+                required
+                pattern=".*\S.*"
+                name="name"
+                maxLength={80}
+                defaultValue={v.name}
+                placeholder="Main parachute"
+              />
+            </label>
+            {!stored && (
+              <label>
+                Project name (optional)
+                <input
+                  name="project"
+                  maxLength={80}
+                  placeholder="Defaults to design name"
+                />
+              </label>
+            )}
+            <div className="actions">
+              <button type="button" onClick={() => naming.current?.close()}>
+                Cancel
+              </button>
+              <button type="submit" className="pink">
+                Save
+              </button>
+            </div>
+          </form>
+        </dialog>
       )}
     </div>
   );
