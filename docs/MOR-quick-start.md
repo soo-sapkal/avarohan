@@ -1,17 +1,17 @@
-# MOR · Phase 1 quick start
+# MOR · Phase 2 quick start
 
 MOR opens in **Design**. A fresh browser starts with an unnamed draft. Returning users see the active project. Choose **My designs → New project** to begin a separate one. The question mark at the top right opens help for the current workspace.
 
 ## 1. Design
 
-1. Choose a canopy and enter the full descending mass in kg. Include attached recovery equipment once. You can start without rocket details.
-2. For a steady estimate, choose Hemispherical or Flat circular. Enter target descent speed in m/s, density in kg/m³ and a positive drag coefficient with a projected-area convention. Document its source and conditions. The calculation assumes one fully open canopy in steady descent. Other shapes retain their illustrated records.
-3. Read the required projected area and equivalent diameter. An optional candidate projected area gives a separate speed estimate. Projected diameter is unsuitable for cutting fabric. Expand **Method and assumptions** to review the model and **Estimate fabric weight** if cut area and fabric density are known.
+1. Choose Hemispherical, Flat circular, Cruciform, Toroidal or Elliptical. Enter the full descending mass in g or kg, counting attached equipment once. Rocket details are optional.
+2. Choose **Size** to enter a target speed or **Check** to enter projected area or deployed dimensions. For a noncircular projection, supply the indicated ratio when dimensions are needed. Optional spill-hole percentages are diameter ratios. Toroidal uses its central opening instead.
+3. Under **Air and drag**, supply density and a projected-area coefficient with its source. Check that the source covers the selected geometry. Open **View formula** for the calculation and **Shape support** for limitations. Review [the projection guide](MOR-projections.md) before using results. Enter optional construction details or fabric weight separately. Projected dimensions are unsuitable for cutting.
 4. Select **Save design** and enter a name. The optional project name defaults to the first design name. Rename the project later under **My designs**. Save form edits before navigating away.
 
 ### Optional rocket details
 
-Expand **Rocket details** to enter rocket mass, length, diameter, expected apogee and descent rate. Choose g/kg and mm/cm/m. The rocket fields belong to the whole project. **Use rocket mass** asks for confirmation before copying the value. Use it only when the descending mass matches the recorded rocket mass. **Use recorded rate** copies the saved input to the current target.
+Expand **Rocket details** to enter rocket mass, length, diameter, expected apogee and descent rate. Choose g/kg and mm/cm/m. The rocket fields belong to the whole project. **Use rocket mass** asks for confirmation before copying the value. Use it only when the descending mass matches the recorded rocket mass. **Use recorded rate** copies the rocket rate into the target in Size mode.
 
 To try CSV mapping, choose a source and open **Map simulation CSV**. Select [summary.csv](manual/examples/summary.csv), header 1 and row 2. Set source units to g and mm, then map the four named values. Expect 2.5 kg, 1.2 m, 500 m and 4 m/s in SI. Save the design to retain the mapped data. Use exported comma-separated data from OpenRocket or RocketPy. The mapper reads the selected row without finding a peak or changing the sign of a velocity.
 

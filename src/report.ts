@@ -1,3 +1,4 @@
+import { checking, designRows, outline, basis } from "./projection";
 import { type Project, stale, unit, measures } from "./project";
 import { empty, rpn } from "./operations";
 import { assess, modelRecord } from "./models";
@@ -168,6 +169,9 @@ export function buildReport(p: Project, type: Report) {
             ["Reference area convention", v.area],
             ["Coefficient source", v.source],
             ["Candidate projected area (m²)", v.candidate],
+            ...Object.entries(designRows(v)).filter(
+              ([, val]) => val !== undefined,
+            ),
             ["Fabric", v.material],
             ["Fabric source", v.fabricSource],
             ["Areal density (g/m²)", v.gsm],
@@ -204,16 +208,31 @@ export function buildReport(p: Project, type: Report) {
             s,
             "Method · NASA Glenn, Velocity During Recovery. NIST standard gravity 9.80665 m/s². User coefficients are unverified.",
           );
-          results.push(
-            ["Required projected area (m²)", round(result.values.required)],
-            ["Equivalent diameter (m)", round(result.values.diameter)],
-            [
-              "Candidate terminal speed (m/s)",
-              result.values.speed === undefined
-                ? undefined
-                : round(result.values.speed),
-            ],
-          );
+          const x = result.values;
+          const shape = outline(v.model);
+          text(s, basis(v.model));
+          results.push([
+            checking(v)
+              ? "Projected area (m²)"
+              : "Required projected area (m²)",
+            round(x.area),
+          ]);
+          if (x.diameter !== undefined)
+            results.push([shape.primary + " (m)", round(x.diameter)]);
+          if (x.secondary !== undefined)
+            results.push([shape.secondary + " (m)", round(x.secondary)]);
+          if (x.speed !== undefined)
+            results.push([
+              checking(v)
+                ? "Estimated descent speed (m/s)"
+                : "Candidate terminal speed (m/s)",
+              round(x.speed),
+            ]);
+          if (x.hole !== undefined)
+            results.push(
+              ["Spill-hole diameter (m)", round(x.hole)],
+              ["Opening area (m²)", round(x.holeArea!)],
+            );
         } else text(s, "Descent estimate unavailable. " + result.reason);
         if (results.length)
           table(

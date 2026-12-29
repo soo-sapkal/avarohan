@@ -1,6 +1,6 @@
 # MOR redevelopment plan
 
-**Status — Phase 1 implemented.** See the [quick start](MOR-quick-start.md). The original 0.5.0 application is preserved on `avarohan-peak` at `cbe302f`. Sections 2–5 describe future work.
+**Status — Phases 1 and 2 implemented.** See the [quick start](MOR-quick-start.md). The original 0.5.0 application is preserved on `avarohan-peak` at `cbe302f`. Sections 3–5 describe future work.
 
 ## The first session
 
@@ -19,6 +19,8 @@ Keep the existing typography, pink and yellow accents, dark outlines and technic
 **Acceptance** — A new user can reach the calculator without naming a project. Import a legacy fixture, save two independent designs, export, reimport and verify their values, historical records and revision sequence.
 
 ## 2. Build the two-way designer
+
+The [Phase 2 guide](MOR-projections.md) describes the five idealised projected outlines, input conventions, checks and engineering limitations.
 
 | Choice | User supplies | MOR returns when supported |
 |---|---|---|

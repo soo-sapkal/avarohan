@@ -1,7 +1,17 @@
 import { Results, showNumber } from "./Results";
 import { Fabric, estimate } from "./fabric";
 import { RocketDetails } from "./RocketDetails";
-import { solver } from "./descent";
+import {
+  checking,
+  designRows,
+  geometryIssue,
+  priority,
+  projectionSolver,
+  supported,
+  basis,
+} from "./projection";
+import { needsConfirmation } from "./models";
+import { Modes, Geometry, BuildNotes } from "./Geometry";
 import { useState, useEffect, useRef } from "react";
 import {
   Plus,
@@ -12,7 +22,7 @@ import {
   Save,
 } from "lucide-react";
 import {
-  models,
+  models as catalogueModels,
   modelRecord,
   areas,
   inputs,
@@ -23,6 +33,8 @@ import {
 } from "./models";
 import {
   rocket as rocketSchema,
+  convert,
+  toSI,
   stale,
   type Project,
   type Design,
@@ -30,12 +42,16 @@ import {
 } from "./project";
 import { Canopy } from "./Canopy";
 import "./studio.css";
+const models: Model[] = [
+  ...priority,
+  ...catalogueModels.filter((m) => !supported(m)),
+];
 const blank = (model: Model): Inputs => ({
   name: "",
   mode: "Single",
   count: 1,
   area: "Projected area",
-  solver: modelRecord(model).modelVersion ? solver : undefined,
+  solver: supported(model) ? projectionSolver : undefined,
   model,
   assembly: "Rocket",
   material: "",
@@ -56,10 +72,14 @@ function Compare({ a, b, p }: { a: Design; b: Design; p: Project }) {
         : r.status === "ok"
           ? "Estimated"
           : r.reason,
-      "Required projected area (m²)": showNumber(values?.required),
-      "Projected diameter (m)": showNumber(values?.diameter),
+      ...designRows(v),
+      "Projected area (m²)": showNumber(values?.area),
+      "Diameter or span (m)": showNumber(values?.diameter),
       "Candidate area (m²)": v.candidate,
-      "Candidate speed (m/s)": showNumber(values?.speed),
+      "Secondary dimension (m)": showNumber(values?.secondary),
+      "Hole diameter (m)": showNumber(values?.hole),
+      "Hole area (m²)": showNumber(values?.holeArea),
+      "Estimated speed (m/s)": showNumber(values?.speed),
       "Rocket revision":
         d.rocket.revision +
         (stale(d, p.rocketConfigurations[0]) ? " · stale" : ""),
@@ -185,7 +205,30 @@ export function Studio({
       "source" in change || "cd" in change || "area" in change
         ? { referenceId: undefined, referenceRevision: undefined }
         : {};
-    set({ ...v, ...reset, ...change });
+    const reconsider = Object.keys(change).some((k) =>
+      [
+        "model",
+        "known",
+        "cd",
+        "source",
+        "area",
+        "opening",
+        "spill",
+        "ratio",
+        "span",
+        "width",
+        "projected",
+        "target",
+        "mass",
+        "density",
+      ].includes(k),
+    );
+    set({
+      ...v,
+      ...reset,
+      ...(reconsider && v.confirmed ? { confirmed: false } : {}),
+      ...change,
+    });
     notify("");
     edit(true);
   }
@@ -193,7 +236,16 @@ export function Studio({
     if (m !== v.model)
       patch({
         model: m,
-        solver: modelRecord(m).modelVersion ? solver : undefined,
+        solver: supported(m) ? projectionSolver : undefined,
+        known: undefined,
+        projected: undefined,
+        ratio: undefined,
+        width: undefined,
+        span: undefined,
+        spill: undefined,
+        opening: undefined,
+        gores: undefined,
+        confirmed: undefined,
         candidate: undefined,
         source: "",
         area: "Projected area",
@@ -274,20 +326,32 @@ export function Studio({
     edit(false);
     notify("Design recorded · " + next.inputs.name);
   }
+  const [massUnit, setMassUnit] = useState("kg");
   function numeric(k: keyof typeof fields) {
     const bad = v[k] !== undefined && !(v[k]! > 0);
     return (
       <label>
-        {fields[k]}
+        {k === "mass" ? "Recovery mass (" + massUnit + ")" : fields[k]}
         <input
           type="number"
           step="any"
           placeholder="—"
-          value={v[k] ?? ""}
+          value={
+            v[k] === undefined
+              ? ""
+              : k === "mass"
+                ? convert(v[k], "SI", massUnit)
+                : v[k]
+          }
           aria-invalid={bad}
           onChange={(e) =>
             patch({
-              [k]: e.target.value === "" ? undefined : e.target.valueAsNumber,
+              [k]:
+                e.target.value === ""
+                  ? undefined
+                  : k === "mass"
+                    ? toSI(e.target.valueAsNumber, massUnit)
+                    : e.target.valueAsNumber,
             })
           }
         />
@@ -393,8 +457,13 @@ export function Studio({
       </div>
       <div role="status">
         {!canSave
-          ? "Check positive measurements and supply a source for any coefficient."
-          : notice || (dirty ? "Unsaved changes" : "")}
+          ? (geometryIssue(v) ??
+            (v.spill && !v.opening
+              ? "Enter an opening or select None."
+              : referenceMissing
+                ? "Supply the coefficient source and area convention."
+                : "Check the name, positive measurements and whole counts. Use at least two gores."))
+          : notice}
       </div>
       <RocketDetails
         rocket={rocket}
@@ -432,7 +501,18 @@ export function Studio({
               ))}
             </select>
           </label>
-          {numeric("mass")}
+          <Modes v={v} patch={patch} />
+          <div className="mass-pair">
+            {numeric("mass")}
+            <select
+              aria-label="Descending mass units"
+              value={massUnit}
+              onChange={(e) => setMassUnit(e.target.value)}
+            >
+              <option>kg</option>
+              <option>g</option>
+            </select>
+          </div>
           {current && (v.mode !== "Single" || v.count !== 1) && (
             <p className="hint">
               Imported configuration · {v.mode ?? "unspecified"} · count{" "}
@@ -458,8 +538,8 @@ export function Studio({
               Use rocket mass · {mass} kg
             </button>
           )}
-          {numeric("target")}
-          {rate !== undefined && rate > 0 && (
+          {!checking(v) && numeric("target")}
+          {!checking(v) && rate !== undefined && rate > 0 && (
             <button
               type="button"
               className="text"
@@ -468,67 +548,7 @@ export function Studio({
               Use recorded rate · {rate} m/s
             </button>
           )}
-          {numeric("density")}
-          {ref.length > 0 && (
-            <label>
-              Project coefficient
-              <select
-                value=""
-                onChange={(e) => {
-                  const r = ref.find((t) => t.id === e.target.value);
-                  if (r)
-                    patch({
-                      cd: r.cd,
-                      area: r.area,
-                      source: r.source,
-                      referenceId: r.id,
-                      referenceRevision: r.revision,
-                    });
-                }}
-              >
-                <option value="">Copy a reference…</option>
-                {ref.map((r) => (
-                  <option key={r.id} value={r.id}>
-                    {r.cd} · {r.source}
-                  </option>
-                ))}
-              </select>
-            </label>
-          )}
-          {numeric("cd")}
-          {v.cd !== undefined && (
-            <>
-              <label>
-                Area convention
-                <select
-                  value={v.area ?? ""}
-                  onChange={(e) =>
-                    patch({ area: e.target.value as Inputs["area"] })
-                  }
-                >
-                  <option disabled value="">
-                    Choose area
-                  </option>
-                  {areas.map((a) => (
-                    <option key={a}>{a}</option>
-                  ))}
-                </select>
-              </label>
-              <label>
-                Coefficient source
-                <input
-                  maxLength={400}
-                  value={v.source}
-                  onChange={(e) => patch({ source: e.target.value })}
-                />
-              </label>
-              {referenceMissing && (
-                <p className="bad">
-                  Include the reference area, source and conditions.
-                </p>
-              )}
-            </>
-          )}
+          <Geometry v={v} patch={patch} />
           <details>
             <summary>Role and notes</summary>
             <label>
@@ -577,6 +597,87 @@ export function Studio({
           </div>
           <p>{model.description}</p>
         </div>
+        <div className="air box">
+          <small>
+            <i /> Air and drag
+          </small>
+          <div className="flow">
+            {numeric("density")}
+            {numeric("cd")}
+          </div>
+          {ref.length > 0 && (
+            <label>
+              Project coefficient
+              <select
+                value=""
+                onChange={(e) => {
+                  const r = ref.find((t) => t.id === e.target.value);
+                  if (r)
+                    patch({
+                      cd: r.cd,
+                      area: r.area,
+                      source: r.source,
+                      referenceId: r.id,
+                      referenceRevision: r.revision,
+                    });
+                }}
+              >
+                <option value="">Copy a reference…</option>
+                {ref.map((r) => (
+                  <option key={r.id} value={r.id}>
+                    {r.cd} · {r.source}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+          {v.cd !== undefined && (
+            <>
+              <div className="flow">
+                <label>
+                  Area convention
+                  <select
+                    value={v.area ?? ""}
+                    onChange={(e) =>
+                      patch({ area: e.target.value as Inputs["area"] })
+                    }
+                  >
+                    <option disabled value="">
+                      Choose area
+                    </option>
+                    {areas.map((a) => (
+                      <option key={a}>{a}</option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  Coefficient source
+                  <input
+                    maxLength={400}
+                    value={v.source}
+                    onChange={(e) => patch({ source: e.target.value })}
+                  />
+                </label>
+              </div>
+              {supported(v.model) && <p>{basis(v.model)}</p>}
+              {supported(v.model) && needsConfirmation(v) && (
+                <label className="attest">
+                  <input
+                    type="checkbox"
+                    checked={!!v.confirmed}
+                    onChange={(e) => patch({ confirmed: e.target.checked })}
+                  />
+                  My Cd source covers this projected outline and its openings.
+                </label>
+              )}
+              {referenceMissing && (
+                <p className="bad">
+                  Include the reference area, source and conditions.
+                </p>
+              )}
+            </>
+          )}
+        </div>
         <div className="side">
           <Results
             v={{ ...v, name: v.name.trim() || "Draft" }}
@@ -588,6 +689,7 @@ export function Studio({
                 : ""
             }
           />
+          <BuildNotes v={v} patch={patch} />
           <details className="box weight">
             <summary>Estimate fabric weight</summary>
             <Fabric materials={p.operations?.material} v={v} patch={patch} />

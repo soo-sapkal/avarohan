@@ -260,3 +260,84 @@ test("keyboard, accessibility and storage failure", async ({ page }) => {
   await expect(page.getByRole("alert")).toContainText("storage");
   await expect(page.getByText("Back up current project")).toBeVisible();
 });
+test("size and check, physical units, spill hole and saved direction", async ({
+  page,
+}, info) => {
+  await page.goto("/");
+  const value = (label: string) => page.getByLabel(label, { exact: true });
+  const result = page.locator(".results");
+  await value("Recovery mass (kg)").fill("2");
+  await value("Descending mass units").selectOption("g");
+  await expect(value("Recovery mass (g)")).toHaveValue("2000");
+  await value("Target descent (m/s)").fill("4");
+  await value("Air density (kg/m³)").fill("1");
+  await value("Drag coefficient (Cd)").fill("1");
+  await value("Coefficient source").fill("Synthetic only");
+  await expect(result).toContainText("2.452");
+  await page.getByRole("button", { name: "Check", exact: true }).click();
+  await expect(value("Target descent (m/s)")).toHaveCount(0);
+  await page.getByLabel("Known projected area").fill("2");
+  await expect(result).toContainText("4.429");
+  await page.getByLabel("Known measurement").selectOption("dimensions");
+  await expect(result).not.toContainText("4.429");
+  await value("Dimension unit").selectOption("mm");
+  await value("Projected diameter (mm)").fill("2000");
+  await value("Dimension unit").selectOption("cm");
+  await expect(value("Projected diameter (cm)")).toHaveValue("200");
+  await page
+    .getByLabel("Spill hole", { exact: false })
+    .first()
+    .selectOption("percent");
+  await page.getByLabel(/Hole diameter \/ projected diameter/).fill("10");
+  await expect(result.locator("dl")).toHaveCount(0);
+  await page.getByRole("checkbox", { name: /My Cd source/ }).check();
+  await expect(result).toContainText("0.03142");
+  await page.getByText("View formula").click();
+  await expect(page.locator(".formula")).toContainText("9.80665");
+  await page.getByText("View formula").click();
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.screenshot({
+    path: "test-results/" + info.project.name + "-phase2.png",
+    fullPage: true,
+  });
+  await saveNew(page, "Checked");
+  await page.reload();
+  await expect(result).toContainText("0.03142");
+  await page.getByLabel(/Hole diameter \/ projected diameter/).fill("101");
+  await expect(result.locator("dl")).toHaveCount(0);
+  await expect(
+    page.getByRole("button", { name: "Save design" }),
+  ).toBeDisabled();
+  await page.getByLabel("Canopy type").selectOption("toroidal");
+  await expect(value("Drag coefficient (Cd)")).toHaveValue("");
+  await expect(page.getByLabel(/Hole diameter \//)).toHaveCount(0);
+  await page.getByLabel("Canopy type").selectOption("parafoil");
+  await expect(result).toContainText("Catalogue only");
+});
+test("non-circular ideal geometry, coefficient invalidation and small screen", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 820 });
+  await page.goto("/design");
+  await page.getByLabel("Canopy type").selectOption("cruciform");
+  await page.getByRole("button", { name: "Check", exact: true }).click();
+  await page.getByLabel("Known measurement").selectOption("dimensions");
+  await page.getByLabel("Tip-to-tip span (m)").fill("3");
+  await page.getByLabel("Arm width (m)").fill("1");
+  await page.getByLabel("Recovery mass").fill("2");
+  await page.getByLabel("Air density").fill("1");
+  await page.getByLabel("Drag coefficient").fill("1");
+  await page.getByLabel("Coefficient source").fill("Synthetic cross");
+  await page.getByRole("checkbox", { name: /My Cd source/ }).check();
+  await expect(page.locator(".results")).toContainText("5.000 m²");
+  await page.getByText("View formula").click();
+  await expect(page.locator(".formula")).toContainText("2 × 3 × 1");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
+    375,
+  );
+  await page.getByLabel("Arm width (m)").fill("1.5");
+  await expect(page.locator(".results dl")).toHaveCount(0);
+  await expect(
+    page.getByRole("checkbox", { name: /My Cd source/ }),
+  ).not.toBeChecked();
+});

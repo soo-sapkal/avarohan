@@ -44,7 +44,7 @@ const nav = [
   ["/projects", "My designs", Folders],
 ] as const;
 const help = [
-  "Choose a canopy and enter the full descending mass. Rocket details are optional. Supply a documented projected-area coefficient for a steady descent estimate. Save each parachute separately, then use New to add another to the same project.",
+  "Choose Size for a target speed or Check for a known projected area or deployed dimensions. Use the full descending mass. Match the Cd source to the projected shape and any opening. Expand View formula to inspect the calculation.",
   "Select the parachute first. Practice panels are examples. Use independent flat measurements for a disk or import an SVG polygon. Print at actual size and measure the 50 mm bar before joining tiles. Projected diameter cannot be used as a cutting diameter.",
   "These existing PDF tools read saved designs and drawings. Review the outline before downloading. Export JSON in My designs to keep an editable copy.",
   "Open a project to switch to Design. New project starts a blank draft. Import JSON restores a backup. Export before switching browser profiles or clearing site data.",

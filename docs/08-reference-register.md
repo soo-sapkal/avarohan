@@ -23,6 +23,10 @@ The team specified “ripstop nylon 76gsm” in this conversation. Coating, perm
 
 Multiply cut fabric area in m² including seam and hem allowances by areal density in g/m². Add the combined mass in grams of all remaining parts once per canopy. Missing component mass leaves the assembled result blank. The result excludes shared assembly hardware unless allocated explicitly. Each result applies to one canopy regardless of count. Illustrations and drag areas never supply cut dimensions.
 
+## MOR projection model
+
+See [steady-projection/1.0](MOR-projections.md) for the two-way solver, the supported reference shapes, source links, test cases and limits. The restrictions below apply to the original steady-round/1.0 solver.
+
 ## Phase 2 numerical register
 
 ### steady-round/1.0
