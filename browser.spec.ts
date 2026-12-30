@@ -19,7 +19,6 @@ async function saveNew(page: Page, name: string) {
   await page.getByRole("button", { name: "Save design" }).click();
   await page.getByLabel("Design name").fill(name);
   await page.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(page.getByLabel("Design name")).toHaveValue(name);
 }
 test("blank start, estimate, two parachutes, independent drawings and offline reload", async ({
   page,
@@ -33,12 +32,15 @@ test("blank start, estimate, two parachutes, independent drawings and offline re
     fullPage: true,
   });
   await page.getByLabel("Recovery mass").fill("2");
+  await page.locator(".travel .pink").click();
   await page.getByLabel("Target descent").fill("4");
   await page.getByLabel("Air density").fill("1");
   await page.getByLabel("Drag coefficient").fill("1");
   await page.getByLabel("Coefficient source").fill("Synthetic demo");
+  await page.locator(".travel .pink").click();
   await expect(page.locator(".results")).toContainText("2.452");
   await saveNew(page, "Main");
+  await page.getByText(/Manage designs/).click();
   await page.getByText("Duplicate").click();
   await page.getByLabel("Recovery mass").fill("0.5");
   await saveNew(page, "Payload");
@@ -46,6 +48,7 @@ test("blank start, estimate, two parachutes, independent drawings and offline re
   await expect(page.locator(".comparison")).toContainText("Main");
   await page.getByLabel("Saved design").selectOption({ label: "Main" });
   await expect(page.getByLabel("Recovery mass")).toHaveValue("2");
+  await page.getByLabel("Menu", { exact: true }).click();
   await page.getByRole("link", { name: "Manufacture" }).click();
   await page
     .getByRole("combobox", { name: "Drawing set", exact: true })
@@ -75,8 +78,7 @@ test("summary mapping, mobile navigation and portable history", async ({
 }, info) => {
   await page.setViewportSize({ width: 375, height: 820 });
   await page.goto("/");
-  await page.getByText("Rocket details").click();
-  await page.getByText(/Map simulation CSV/).click();
+  await page.getByText("Import CSV").click();
   await page
     .getByLabel("Simulation CSV")
     .setInputFiles("docs/manual/examples/summary.csv");
@@ -94,8 +96,9 @@ test("summary mapping, mobile navigation and portable history", async ({
   await expect(page.getByLabel(/^Length \(/)).toHaveValue("1.2");
   page.once("dialog", (d) => d.accept());
   await page.getByText(/Use rocket mass/).click();
+  await page.locator(".travel .pink").click();
   await page.getByText(/Use recorded rate/).click();
-  await page.getByText("Rocket details").click();
+  await page.locator(".travel button").first().click();
   await saveNew(page, "Demo");
   await page.getByLabel("Recovery mass").fill("3");
   await page.getByText("Save design", { exact: true }).first().click();
@@ -139,6 +142,7 @@ test("legacy JSON retains records on edit and auto backup", async ({
       buffer: Buffer.from(encode(old)),
     });
   await page.getByRole("button", { name: "Import", exact: true }).click();
+  await page.getByText(/Manage designs/).click();
   await page.getByLabel("Design name").fill("Changed");
   await page.getByRole("button", { name: "Save design" }).click();
   const wait = page.waitForEvent("download");
@@ -269,17 +273,22 @@ test("size and check, physical units, spill hole and saved direction", async ({
   await value("Recovery mass (kg)").fill("2");
   await value("Descending mass units").selectOption("g");
   await expect(value("Recovery mass (g)")).toHaveValue("2000");
+  await page.locator(".travel .pink").click();
   await value("Target descent (m/s)").fill("4");
   await value("Air density (kg/m³)").fill("1");
   await value("Drag coefficient (Cd)").fill("1");
   await value("Coefficient source").fill("Synthetic only");
+  await page.locator(".travel .pink").click();
   await expect(result).toContainText("2.452");
+  await page.locator(".travel button").first().click();
   await page.getByRole("button", { name: "Check", exact: true }).click();
   await expect(value("Target descent (m/s)")).toHaveCount(0);
   await page.getByLabel("Known projected area").fill("2");
+  await page.locator(".travel .pink").click();
   await expect(result).toContainText("4.429");
+  await page.locator(".travel button").first().click();
   await page.getByLabel("Known measurement").selectOption("dimensions");
-  await expect(result).not.toContainText("4.429");
+  await expect(result).toHaveCount(0);
   await value("Dimension unit").selectOption("mm");
   await value("Projected diameter (mm)").fill("2000");
   await value("Dimension unit").selectOption("cm");
@@ -291,6 +300,7 @@ test("size and check, physical units, spill hole and saved direction", async ({
   await page.getByLabel(/Hole diameter \/ projected diameter/).fill("10");
   await expect(result.locator("dl")).toHaveCount(0);
   await page.getByRole("checkbox", { name: /My Cd source/ }).check();
+  await page.locator(".travel .pink").click();
   await expect(result).toContainText("0.03142");
   await page.getByText("View formula").click();
   await expect(page.locator(".formula")).toContainText("9.80665");
@@ -302,7 +312,10 @@ test("size and check, physical units, spill hole and saved direction", async ({
   });
   await saveNew(page, "Checked");
   await page.reload();
+  await page.locator(".travel .pink").click();
+  await page.locator(".travel .pink").click();
   await expect(result).toContainText("0.03142");
+  await page.locator(".travel button").first().click();
   await page.getByLabel(/Hole diameter \/ projected diameter/).fill("101");
   await expect(result.locator("dl")).toHaveCount(0);
   await expect(
@@ -312,6 +325,7 @@ test("size and check, physical units, spill hole and saved direction", async ({
   await expect(value("Drag coefficient (Cd)")).toHaveValue("");
   await expect(page.getByLabel(/Hole diameter \//)).toHaveCount(0);
   await page.getByLabel("Canopy type").selectOption("parafoil");
+  await page.locator(".travel .pink").click();
   await expect(result).toContainText("Catalogue only");
 });
 test("non-circular ideal geometry, coefficient invalidation and small screen", async ({
@@ -319,22 +333,26 @@ test("non-circular ideal geometry, coefficient invalidation and small screen", a
 }) => {
   await page.setViewportSize({ width: 375, height: 820 });
   await page.goto("/design");
+  await page.getByLabel("Recovery mass").fill("2");
+  await page.locator(".travel .pink").click();
   await page.getByLabel("Canopy type").selectOption("cruciform");
   await page.getByRole("button", { name: "Check", exact: true }).click();
   await page.getByLabel("Known measurement").selectOption("dimensions");
   await page.getByLabel("Tip-to-tip span (m)").fill("3");
   await page.getByLabel("Arm width (m)").fill("1");
-  await page.getByLabel("Recovery mass").fill("2");
+
   await page.getByLabel("Air density").fill("1");
   await page.getByLabel("Drag coefficient").fill("1");
   await page.getByLabel("Coefficient source").fill("Synthetic cross");
   await page.getByRole("checkbox", { name: /My Cd source/ }).check();
+  await page.locator(".travel .pink").click();
   await expect(page.locator(".results")).toContainText("5.000 m²");
   await page.getByText("View formula").click();
   await expect(page.locator(".formula")).toContainText("2 × 3 × 1");
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
     375,
   );
+  await page.locator(".travel button").first().click();
   await page.getByLabel("Arm width (m)").fill("1.5");
   await expect(page.locator(".results dl")).toHaveCount(0);
   await expect(
@@ -345,17 +363,28 @@ test("interactive canopy, colour and dimension persistence", async ({
   page,
 }, info) => {
   await page.goto("/design");
+  await page.getByLabel("Recovery mass").fill("2");
+  await page.locator(".travel .pink").click();
   await page.getByRole("button", { name: "Check", exact: true }).click();
   await page.getByLabel("Known measurement").selectOption("dimensions");
   await page.getByLabel("Projected diameter (m)").fill("2");
-  await page.getByText("Construction notes", { exact: true }).click();
-  await page.getByLabel("Gore count").fill("8");
-  await page.getByLabel("Suspension line count").fill("10");
+
   await page
     .getByLabel("Spill hole", { exact: false })
     .first()
     .selectOption("percent");
   await page.getByLabel(/Hole diameter \/ projected diameter/).fill("18");
+  await page.getByLabel("Air density").fill("1");
+  await page.getByLabel("Drag coefficient").fill("1");
+  await page.getByLabel("Coefficient source").fill("Synthetic");
+  await page.getByRole("checkbox", { name: /My Cd source/ }).check();
+  await page.locator(".travel .pink").click();
+  await page.locator(".travel .pink").click();
+  await page.getByLabel("Design name").fill("Colour demo");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await page.getByText("Construction notes", { exact: true }).click();
+  await page.getByLabel("Gore count").fill("8");
+  await page.getByLabel("Suspension line count").fill("10");
   await page.getByRole("button", { name: "Dimensions", exact: true }).click();
   await expect(page.locator(".live table")).toContainText("10");
   await expect(page.locator(".live table")).toContainText("0.36");
@@ -380,8 +409,23 @@ test("interactive canopy, colour and dimension persistence", async ({
       .locator(".plate")
       .screenshot({ path: "test-results/" + info.project.name + "-3d.png" });
   } else await expect(page.locator(".live")).toContainText("3D unavailable");
-  await saveNew(page, "Colour demo");
+  await page.getByRole("button", { name: "Save design" }).click();
+  await page.getByText(/Open pattern editor/).click();
+  await expect(page.getByLabel("Panel", { exact: true })).toBeVisible();
+  await page.locator(".travel .pink").click();
+  await page.getByText(/Print a cutting pattern/).click();
+  await page.getByText("Paper, margins & file name").click();
+  await page
+    .getByRole("combobox", { name: "Paper", exact: true })
+    .selectOption("A3");
+  await expect(page.getByText("Export PDF", { exact: true })).toBeVisible();
+  await page.getByText("Generate a report").click();
+  await expect(page.locator(".reports")).toBeVisible();
+
   await page.reload();
+  await page.locator(".travel .pink").click();
+  await page.locator(".travel .pink").click();
+  await page.locator(".travel .pink").click();
   await page.getByRole("button", { name: "Colours", exact: true }).click();
   await page.getByLabel("Gore colour index").selectOption("2");
   await expect(page.getByLabel("Apply #6563df")).toHaveAttribute(
@@ -402,8 +446,6 @@ test("static illustration without WebGL", async ({ page }) => {
     timeout: 16000,
   });
   await expect(page.locator(".live .canopy")).toBeVisible();
-  await page.getByRole("button", { name: "Dimensions", exact: true }).click();
-  await expect(page.locator(".live table")).toBeVisible();
 });
 test("flat opening and panel layout with checklist", async ({ page }, info) => {
   await page.goto("/patterns");

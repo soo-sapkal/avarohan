@@ -37,6 +37,7 @@ import { type Project, decode, download, encode } from "./project";
 import { load, persist, index } from "./storage";
 import { Studio } from "./Studio";
 import "./mor.css";
+import "./journey.css";
 const nav = [
   ["/design", "Design", PanelsTopLeft],
   ["/patterns", "Manufacture", Scissors],
@@ -49,6 +50,13 @@ const help = [
   "These existing PDF tools read saved designs and drawings. Review the outline before downloading. Export JSON in My designs to keep an editable copy.",
   "Open a project to switch to Design. New project starts a blank draft. Import JSON restores a backup. Export before switching browser profiles or clearing site data.",
 ];
+const stepHelp = [
+  "Enter the total descending mass or import a simulation CSV. After mapping a row, choose Use rocket mass only if it matches the mass carried by this canopy. A project JSON restores saved designs.",
+  help[0],
+  "Check the inputs beside the result. View formula shows the calculation. Choose Back to edit your values or Save and build to name the design and inspect the canopy.",
+  help[1],
+  "Choose a panel under Print a cutting pattern. Review the paper settings and verify the calibration bar. Generate a report uses the saved project. Export JSON keeps an editable backup.",
+];
 const blank = () =>
   create("Untitled project", "MOR-" + crypto.randomUUID().slice(0, 8), "TARSR");
 function Manufacture({
@@ -56,7 +64,9 @@ function Manufacture({
   save,
   selected,
   remember,
+  guided,
 }: {
+  guided?: boolean;
   p: Project;
   save: (p: Project) => boolean;
   selected?: string;
@@ -74,24 +84,27 @@ function Manufacture({
     : p.pattern;
   return (
     <>
-      <label className="drawing-choice">
-        Drawing set
-        <select
-          value={owner}
-          onChange={(e) => {
-            select(e.target.value);
-            remember(e.target.value);
-          }}
-        >
-          <option value="">Project drawings</option>
-          {p.designs.map((x) => (
-            <option key={x.id} value={x.id}>
-              {x.inputs.name}
-            </option>
-          ))}
-        </select>
-      </label>
+      {!guided && (
+        <label className="drawing-choice">
+          Drawing set
+          <select
+            value={owner}
+            onChange={(e) => {
+              select(e.target.value);
+              remember(e.target.value);
+            }}
+          >
+            <option value="">Project drawings</option>
+            {p.designs.map((x) => (
+              <option key={x.id} value={x.id}>
+                {x.inputs.name}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
       <Patterns
+        guided={guided}
         key={owner}
         owner={owner}
         p={{ ...p, pattern }}
@@ -130,6 +143,7 @@ function App() {
     [menu, toggle] = useState(false),
     [search, query] = useState(""),
     [conflict, block] = useState(false);
+  const [stage, stageChanged] = useState(1);
   const [draft, setDraft] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null),
     file = useRef<HTMLInputElement>(null);
@@ -323,6 +337,7 @@ function App() {
           >
             <Menu />
           </button>
+          <strong className="wordmark">MOR</strong>
           <div className="crumb">
             Workspace <ChevronRight />
             {title}
@@ -409,7 +424,7 @@ function App() {
             </div>
           )}
 
-          <div className="row heading">
+          <div className="row heading" hidden={path === "/design"}>
             <h1>
               {title}
               <em>.</em>
@@ -424,6 +439,25 @@ function App() {
           )}
           {path === "/design" && (
             <Studio
+              stageChanged={stageChanged}
+              restore={() => {
+                if (
+                  !draft ||
+                  confirm("Discard unsaved edits if you import a project?")
+                )
+                  file.current?.click();
+              }}
+              workshop={(owner) => (
+                <Manufacture
+                  key={owner}
+                  p={p}
+                  selected={owner}
+                  remember={remember}
+                  save={(next) => save(next, false, true)}
+                  guided
+                />
+              )}
+              reports={<Reports key={p.id} p={p} />}
               key={p.id}
               p={p}
               stored={stored}
@@ -538,16 +572,28 @@ function App() {
 
         {modal === "Help" && (
           <>
-            <h3>{title}</h3>
-            <p>{help[nav.findIndex(([url]) => url === path)]}</p>
-            {path === "/design" && (
+            <h3>
+              {path === "/design"
+                ? ["Your data", "Design", "Results", "Build", "Export"][
+                    stage - 1
+                  ]
+                : title}
+            </h3>
+            <p>
+              {path === "/design"
+                ? stepHelp[stage - 1]
+                : help[nav.findIndex(([url]) => url === path)]}
+            </p>
+            {path === "/design" && stage === 4 && (
               <p>
                 Drag to orbit or use the arrow keys. Use + and − to zoom. Select
                 a panel on the canopy to change its colour. Dimensions shows
                 available measurements. The 3D shape is illustrative.
               </p>
             )}
-            {path === "/patterns" && <ManufactureHelp />}
+            {(path === "/patterns" || (path === "/design" && stage === 4)) && (
+              <ManufactureHelp />
+            )}
           </>
         )}
         {modal === "Rename project" && (

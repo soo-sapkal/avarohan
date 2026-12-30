@@ -1,5 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40">
-  <path d="M1 29L17 2H24L39 29L20 38Z" fill="#fc1e89" />
+  <title>MOR</title>
+  <path d="M1 29L17 2H24L39 29L20 38Z" fill="#aaa" />
   <path d="M1 29L20 15L39 29L20 38Z" />
-  <path d="M12 29L20 23L28 29L20 33Z" fill="#f9e23e" />
+  <path d="M12 29L20 23L28 29L20 33Z" fill="#fff" />
 </svg>

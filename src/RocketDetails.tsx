@@ -18,9 +18,11 @@ const keys = [
   "Descent rate",
 ] as const;
 export function RocketDetails({
+  csv,
   rocket,
   update,
 }: {
+  csv?: boolean;
   rocket: RocketConfig;
   update: (r: RocketConfig) => void;
 }) {
@@ -35,11 +37,12 @@ export function RocketDetails({
     update({ ...rocket, values, source });
   }
   return (
-    <details className="rocket-fold box">
+    <details key={String(csv)} open={csv} className="rocket-fold box">
       <summary>
         Rocket details <span>Optional</span>
       </summary>
       <form onSubmit={(e) => e.preventDefault()}>
+        <Mapping units={units} apply={apply} expanded={csv} />{" "}
         <div className="rocket-grid">
           {(["mass", "length"] as const).map((k) => (
             <label key={k}>
@@ -91,7 +94,6 @@ export function RocketDetails({
             </select>
           </label>
         </div>
-        <Mapping units={units} apply={apply} />
         <label>
           Source notes
           <textarea

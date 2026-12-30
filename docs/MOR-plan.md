@@ -6,7 +6,7 @@
 
 Open MOR directly in **Design**. Enter a descending mass and either a target speed or a known canopy dimension. Choose a shape. Review the assumptions, see a result and inspect the canopy. Continue to **Manufacture** to print a pattern or **Reports** to download a Word document. Save or reopen work through **My designs**.
 
-Keep the existing typography, pink and yellow accents, dark outlines and technical illustrations. Use a single prominent action per screen. On desktop place inputs beside the preview and results. On mobile stack them with the current result visible near the inputs. Put **Help** at the top right on every page. Avoid mandatory project creation, author, revision, configuration and catalogue forms.
+Use the Analogue reference with a black canvas, white action pills and grayscale illustrations. Follow Data → Design → Results → Build → Export. Keep additional tools in the menu and show only the controls needed for each step. Put **Help** at the top right on every page. Avoid mandatory project creation, author, revision, configuration and catalogue forms.
 
 ## 1. Simplify the workspace and preserve projects
 

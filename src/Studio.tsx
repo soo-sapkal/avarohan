@@ -13,14 +13,7 @@ import {
 import { needsConfirmation } from "./models";
 import { Modes, Geometry, BuildNotes } from "./Geometry";
 import { useState, useEffect, useRef } from "react";
-import {
-  Plus,
-  Copy,
-  Trash2,
-  ChevronLeft,
-  ChevronRight,
-  Save,
-} from "lucide-react";
+import { Plus, Copy, Trash2, Save } from "lucide-react";
 import {
   models as catalogueModels,
   modelRecord,
@@ -142,6 +135,10 @@ const emptyRocket = (): RocketConfig => ({
   source: "",
 });
 export function Studio({
+  restore,
+  workshop,
+  reports,
+  stageChanged,
   p,
   save,
   stored,
@@ -149,6 +146,10 @@ export function Studio({
   selected,
   remember,
 }: {
+  restore: () => void;
+  workshop: (id: string) => React.ReactNode;
+  reports: React.ReactNode;
+  stageChanged: (n: number) => void;
   p: Project;
   save: (p: Project) => boolean;
   stored: boolean;
@@ -156,6 +157,24 @@ export function Studio({
   selected?: string;
   remember: (id: string) => void;
 }) {
+  const [step, move] = useState(1),
+    [csv, importing] = useState(false);
+  const pending = useRef(0);
+  const last = useRef(1);
+  useEffect(() => {
+    stageChanged(step);
+    if (last.current !== step) {
+      window.scrollTo(0, 0);
+      document
+        .querySelector<HTMLElement>(".journey h1")
+        ?.focus({ preventScroll: true });
+      last.current = step;
+    }
+  }, [step, stageChanged]);
+  function onward() {
+    if (pending.current) move(pending.current);
+    pending.current = 0;
+  }
   const first = p.designs.find((d) => d.id === selected) ?? p.designs[0];
   const [id, select] = useState<string | undefined>(first?.id),
     [v, set] = useState(first?.inputs ?? blank("hemispherical")),
@@ -163,6 +182,7 @@ export function Studio({
     [other, compare] = useState(""),
     [notice, notify] = useState(""),
     [dirty, edit] = useState(false);
+  const workshopRef = useRef<HTMLDetailsElement>(null);
   const naming = useRef<HTMLDialogElement>(null);
   const current = p.designs.find((d) => d.id === id),
     second = p.designs.find((d) => d.id === other);
@@ -255,6 +275,8 @@ export function Studio({
   }
   function open(d?: Design, copy = false) {
     if (dirty && !confirm("Discard unsaved design changes?")) return;
+    move(1);
+    importing(false);
     select(copy ? undefined : d?.id);
     set(
       d
@@ -300,6 +322,7 @@ export function Studio({
       naming.current?.close();
       edit(false);
       notify("No changes to save.");
+      onward();
       return;
     }
     const now = new Date().toISOString();
@@ -325,7 +348,8 @@ export function Studio({
     select(next.id);
     set(next.inputs);
     edit(false);
-    notify("Design recorded · " + next.inputs.name);
+    notify("");
+    onward();
   }
   const [massUnit, setMassUnit] = useState("kg");
   function numeric(k: keyof typeof fields) {
@@ -370,91 +394,156 @@ export function Studio({
   const mass = rocket.values["Rocket mass"],
     rate = rocket.values["Descent rate"];
   const ref = p.references?.filter((r) => r.model === v.model) ?? [];
+  const check = assess({ ...v, name: v.name.trim() || "Draft" });
+  const incomplete = !!v.solver && supported(v.model) && check.status !== "ok";
   const index = models.indexOf(v.model);
   return (
-    <div className="studio">
-      <div className="tools">
-        {p.designs.length > 0 && (
-          <>
-            <select
-              aria-label="Saved design"
-              value={id ?? ""}
-              onChange={(e) =>
-                open(p.designs.find((d) => d.id === e.target.value))
-              }
-            >
-              <option value="">New design</option>
-              {p.designs.map((d) => (
-                <option key={d.id} value={d.id}>
-                  {d.inputs.name}
-                </option>
-              ))}
-            </select>
-            <button type="button" onClick={() => open()}>
-              <Plus />
-              New
-            </button>
-          </>
-        )}
-        {current && (
-          <>
-            <button type="button" onClick={() => open(current, true)}>
-              <Copy />
-              Duplicate
-            </button>
+    <div className={"studio journey step" + step}>
+      <ol className="steps" aria-label="Design progress">
+        {["Data", "Design", "Results", "Build", "Export"].map((label, i) => (
+          <li key={label} aria-current={step === i + 1 ? "step" : undefined}>
             <button
               type="button"
-              aria-label="Delete design"
-              onClick={() => {
-                if (
-                  confirm(
-                    "Delete " + current.inputs.name + " and discard its edits?",
-                  )
-                ) {
-                  const designs = p.designs.filter((d) => d.id !== id);
-                  if (!save({ ...p, designs })) return;
-                  configure(p.rocketConfigurations[0] ?? emptyRocket());
-                  select(designs[0]?.id);
-                  set(designs[0]?.inputs ?? blank(v.model));
-                  edit(false);
-                  compare("");
-                  notify("");
-                }
-              }}
+              disabled={i + 1 >= step}
+              onClick={() => move(i + 1)}
             >
-              <Trash2 />
+              <span>0{i + 1}</span>
+              {label}
             </button>
-          </>
+          </li>
+        ))}
+      </ol>
+      <h1 tabIndex={-1}>
+        {
+          [
+            "Start with your data",
+            "Choose your parachute",
+            "Review the results",
+            "Build your parachute",
+            "Print and report",
+          ][step - 1]
+        }
+      </h1>
+      <p className="intro">
+        {
+          [
+            "Enter the mass that will descend under this parachute, including its recovery gear.",
+            "Size a new canopy for a target speed or check the descent speed of an existing one.",
+            "Check the projected dimensions before planning the flat pattern.",
+            "Inspect the model, then open the cutting pattern to prepare your panels.",
+            "Print a panel at actual size or create a report from saved designs.",
+          ][step - 1]
+        }
+      </p>
+      <div className="manage">
+        {p.designs.length > 0 && (
+          <details className="designMenu">
+            <summary>
+              {current?.inputs.name || "New design"} · Manage designs
+            </summary>
+            <div className="tools">
+              {" "}
+              {current && step !== 3 && (
+                <label>
+                  Design name
+                  <input
+                    value={v.name}
+                    maxLength={80}
+                    onChange={(e) => patch({ name: e.target.value })}
+                  />
+                </label>
+              )}
+              {p.designs.length > 0 && (
+                <>
+                  <select
+                    aria-label="Saved design"
+                    value={id ?? ""}
+                    onChange={(e) =>
+                      open(p.designs.find((d) => d.id === e.target.value))
+                    }
+                  >
+                    <option value="">New design</option>
+                    {p.designs.map((d) => (
+                      <option key={d.id} value={d.id}>
+                        {d.inputs.name}
+                      </option>
+                    ))}
+                  </select>
+                  <button type="button" onClick={() => open()}>
+                    <Plus />
+                    New
+                  </button>
+                </>
+              )}
+              {current && (
+                <>
+                  <button type="button" onClick={() => open(current, true)}>
+                    <Copy />
+                    Duplicate
+                  </button>
+                  <button
+                    type="button"
+                    aria-label="Delete design"
+                    onClick={() => {
+                      if (
+                        confirm(
+                          "Delete " +
+                            current.inputs.name +
+                            " and discard its edits?",
+                        )
+                      ) {
+                        const designs = p.designs.filter((d) => d.id !== id);
+                        if (!save({ ...p, designs })) return;
+                        configure(p.rocketConfigurations[0] ?? emptyRocket());
+                        move(1);
+                        select(designs[0]?.id);
+                        set(designs[0]?.inputs ?? blank(v.model));
+                        edit(false);
+                        compare("");
+                        notify("");
+                      }
+                    }}
+                  >
+                    <Trash2 />
+                  </button>
+                </>
+              )}
+              {current && p.designs.length > 1 && (
+                <>
+                  <select
+                    aria-label="Compare with"
+                    value={other}
+                    onChange={(e) => compare(e.target.value)}
+                  >
+                    <option value="">Compare with…</option>
+                    {p.designs
+                      .filter((d) => d.id !== id)
+                      .map((d) => (
+                        <option value={d.id} key={d.id}>
+                          {d.inputs.name}
+                        </option>
+                      ))}
+                  </select>
+                </>
+              )}
+            </div>
+          </details>
         )}
-        {current && p.designs.length > 1 && (
-          <>
-            <select
-              aria-label="Compare with"
-              value={other}
-              onChange={(e) => compare(e.target.value)}
-            >
-              <option value="">Compare with…</option>
-              {p.designs
-                .filter((d) => d.id !== id)
-                .map((d) => (
-                  <option value={d.id} key={d.id}>
-                    {d.inputs.name}
-                  </option>
-                ))}
-            </select>
-          </>
+        {(dirty || outdated) && (
+          <button
+            type="button"
+            className="saveDraft"
+            disabled={!canSave}
+            onClick={() => {
+              pending.current = 0;
+              if (current) submit(v.name, p.name);
+              else naming.current?.showModal();
+            }}
+          >
+            <Save />
+            {outdated ? "Review & save" : "Save design"}
+          </button>
         )}
-        <button
-          type="button"
-          className="pink"
-          disabled={!canSave}
-          onClick={() =>
-            current ? submit(v.name, p.name) : naming.current?.showModal()
-          }
-        >
-          <Save />
-          {outdated ? "Review & save" : "Save design"}
-        </button>
       </div>
       <div role="status">
         {!canSave
@@ -466,220 +555,220 @@ export function Studio({
                 : "Check the name, positive measurements and whole counts. Use at least two gores."))
           : notice}
       </div>
-      <RocketDetails
-        rocket={rocket}
-        update={(r) => {
-          configure(r);
-          edit(true);
-          notify("");
-        }}
-      />
-      <div className="mor-grid">
-        <div className="box inputs">
-          <small>
-            <i /> Parachute
-          </small>
-          {current && (
-            <label>
-              Design name
-              <input
-                value={v.name}
-                maxLength={80}
-                onChange={(e) => patch({ name: e.target.value })}
-              />
-            </label>
-          )}
-          <label>
-            Canopy type
-            <select
-              value={v.model}
-              onChange={(e) => choose(e.target.value as Model)}
-            >
-              {models.map((m) => (
-                <option key={m} value={m}>
-                  {modelRecord(m).name}
-                </option>
-              ))}
-            </select>
-          </label>
-          <Modes v={v} patch={patch} />
-          <div className="mass-pair">
-            {numeric("mass")}
-            <select
-              aria-label="Descending mass units"
-              value={massUnit}
-              onChange={(e) => setMassUnit(e.target.value)}
-            >
-              <option>kg</option>
-              <option>g</option>
-            </select>
-          </div>
-          {current && (v.mode !== "Single" || v.count !== 1) && (
-            <p className="hint">
-              Imported configuration · {v.mode ?? "unspecified"} · count{" "}
-              {v.count ?? "unspecified"}. Estimates require one independent
-              canopy. Start a new design to calculate one.
-            </p>
-          )}
-          {mass !== undefined && mass > 0 && (
-            <button
-              type="button"
-              className="text"
-              onClick={() => {
-                if (
-                  confirm(
-                    "Use " +
-                      mass +
-                      " kg as the full descending mass including recovery gear?",
-                  )
-                )
-                  patch({ mass });
-              }}
-            >
-              Use rocket mass · {mass} kg
-            </button>
-          )}
-          {!checking(v) && numeric("target")}
-          {!checking(v) && rate !== undefined && rate > 0 && (
-            <button
-              type="button"
-              className="text"
-              onClick={() => patch({ target: rate })}
-            >
-              Use recorded rate · {rate} m/s
-            </button>
-          )}
-          <Geometry v={v} patch={patch} />
-          <details>
-            <summary>Role and notes</summary>
-            <label>
-              Parachute role
-              <input
-                maxLength={80}
-                placeholder="Main, drogue or payload"
-                value={v.role ?? ""}
-                onChange={(e) => patch({ role: e.target.value })}
-              />
-            </label>
-            <label>
-              Assumptions
-              <textarea
-                maxLength={800}
-                value={v.notes}
-                onChange={(e) => patch({ notes: e.target.value })}
-              />
-            </label>
-          </details>
-        </div>
-        <div className="plate">
-          <div className="row">
-            <small>Canopy / 0{index + 1}</small>
-            <strong>Illustration</strong>
-          </div>
-          <Preview v={v} patch={patch} stale={!!outdated} />
-          <div className="row">
-            <button
-              type="button"
-              aria-label="Previous canopy"
-              onClick={() =>
-                choose(models[(index + models.length - 1) % models.length])
-              }
-            >
-              <ChevronLeft />
-            </button>
-            <h2>{model.name}</h2>
-            <button
-              type="button"
-              aria-label="Next canopy"
-              onClick={() => choose(models[(index + 1) % models.length])}
-            >
-              <ChevronRight />
-            </button>
-          </div>
-          <p>{model.description}</p>
-        </div>
-        <div className="air box">
-          <small>
-            <i /> Air and drag
-          </small>
-          <div className="flow">
-            {numeric("density")}
-            {numeric("cd")}
-          </div>
-          {ref.length > 0 && (
-            <label>
-              Project coefficient
+      {step === 1 && (
+        <div className="entry">
+          <div>
+            <div className="sourceModes">
+              <button
+                type="button"
+                aria-pressed={!csv}
+                onClick={() => importing(false)}
+              >
+                Manual entry
+              </button>
+              <button
+                type="button"
+                aria-pressed={csv}
+                onClick={() => importing(true)}
+              >
+                Import CSV
+              </button>
+            </div>
+            <div className="mass-pair">
+              {numeric("mass")}
               <select
-                value=""
-                onChange={(e) => {
-                  const r = ref.find((t) => t.id === e.target.value);
-                  if (r)
-                    patch({
-                      cd: r.cd,
-                      area: r.area,
-                      source: r.source,
-                      referenceId: r.id,
-                      referenceRevision: r.revision,
-                    });
+                aria-label="Descending mass units"
+                value={massUnit}
+                onChange={(e) => setMassUnit(e.target.value)}
+              >
+                <option>kg</option>
+                <option>g</option>
+              </select>
+            </div>
+            {current && (v.mode !== "Single" || v.count !== 1) && (
+              <p className="hint">
+                Imported configuration · {v.mode ?? "unspecified"} · count{" "}
+                {v.count ?? "unspecified"}. Estimates require one independent
+                canopy. Start a new design to calculate one.
+              </p>
+            )}
+            {mass !== undefined && mass > 0 && (
+              <button
+                type="button"
+                className="text"
+                onClick={() => {
+                  if (
+                    confirm(
+                      "Use " +
+                        mass +
+                        " kg as the full descending mass including recovery gear?",
+                    )
+                  )
+                    patch({ mass });
                 }}
               >
-                <option value="">Copy a reference…</option>
-                {ref.map((r) => (
-                  <option key={r.id} value={r.id}>
-                    {r.cd} · {r.source}
+                Use rocket mass · {mass} kg
+              </button>
+            )}
+            <RocketDetails
+              csv={csv}
+              rocket={rocket}
+              update={(r) => {
+                configure(r);
+                edit(true);
+                notify("");
+              }}
+            />
+
+            <button type="button" className="restore" onClick={restore}>
+              Open a saved project (.json)
+            </button>
+          </div>
+          <div className="silk" inert>
+            <Preview v={v} patch={() => {}} stale={!!outdated} />
+          </div>
+        </div>
+      )}
+      {step === 2 && (
+        <div className="pair">
+          <div className="box inputs">
+            {" "}
+            <label>
+              Canopy type
+              <select
+                value={v.model}
+                onChange={(e) => choose(e.target.value as Model)}
+              >
+                {models.map((m) => (
+                  <option key={m} value={m}>
+                    {modelRecord(m).name}
                   </option>
                 ))}
               </select>
             </label>
-          )}
-          {v.cd !== undefined && (
-            <>
-              <div className="flow">
-                <label>
-                  Area convention
-                  <select
-                    value={v.area ?? ""}
-                    onChange={(e) =>
-                      patch({ area: e.target.value as Inputs["area"] })
-                    }
-                  >
-                    <option disabled value="">
-                      Choose area
+            <Modes v={v} patch={patch} />
+            {!checking(v) && numeric("target")}
+            {!checking(v) && rate !== undefined && rate > 0 && (
+              <button
+                type="button"
+                className="text"
+                onClick={() => patch({ target: rate })}
+              >
+                Use recorded rate · {rate} m/s
+              </button>
+            )}
+            <Geometry v={v} patch={patch} />
+            <details>
+              <summary>Role and notes</summary>
+              <label>
+                Parachute role
+                <input
+                  maxLength={80}
+                  placeholder="Main, drogue or payload"
+                  value={v.role ?? ""}
+                  onChange={(e) => patch({ role: e.target.value })}
+                />
+              </label>
+              <label>
+                Assumptions
+                <textarea
+                  maxLength={800}
+                  value={v.notes}
+                  onChange={(e) => patch({ notes: e.target.value })}
+                />
+              </label>
+            </details>
+          </div>{" "}
+          <div className="air box">
+            <p>
+              Use the air density at your design conditions and a drag
+              coefficient from a test or reference for this canopy.
+            </p>
+            <small>
+              <i /> Air and drag
+            </small>
+            <div className="flow">
+              {numeric("density")}
+              {numeric("cd")}
+            </div>
+            {ref.length > 0 && (
+              <label>
+                Project coefficient
+                <select
+                  value=""
+                  onChange={(e) => {
+                    const r = ref.find((t) => t.id === e.target.value);
+                    if (r)
+                      patch({
+                        cd: r.cd,
+                        area: r.area,
+                        source: r.source,
+                        referenceId: r.id,
+                        referenceRevision: r.revision,
+                      });
+                  }}
+                >
+                  <option value="">Copy a reference…</option>
+                  {ref.map((r) => (
+                    <option key={r.id} value={r.id}>
+                      {r.cd} · {r.source}
                     </option>
-                    {areas.map((a) => (
-                      <option key={a}>{a}</option>
-                    ))}
-                  </select>
-                </label>
-                <label>
-                  Coefficient source
-                  <input
-                    maxLength={400}
-                    value={v.source}
-                    onChange={(e) => patch({ source: e.target.value })}
-                  />
-                </label>
-              </div>
-              {supported(v.model) && <p>{basis(v.model)}</p>}
-              {supported(v.model) && needsConfirmation(v) && (
-                <label className="attest">
-                  <input
-                    type="checkbox"
-                    checked={!!v.confirmed}
-                    onChange={(e) => patch({ confirmed: e.target.checked })}
-                  />
-                  My Cd source covers this projected outline and its openings.
-                </label>
-              )}
-              {referenceMissing && (
-                <p className="bad">
-                  Include the reference area, source and conditions.
-                </p>
-              )}
-            </>
-          )}
+                  ))}
+                </select>
+              </label>
+            )}
+            {v.cd !== undefined && (
+              <>
+                <div className="flow">
+                  <label>
+                    Area convention
+                    <select
+                      value={v.area ?? ""}
+                      onChange={(e) =>
+                        patch({ area: e.target.value as Inputs["area"] })
+                      }
+                    >
+                      <option disabled value="">
+                        Choose area
+                      </option>
+                      {areas.map((a) => (
+                        <option key={a}>{a}</option>
+                      ))}
+                    </select>
+                  </label>
+                  <label>
+                    Coefficient source
+                    <input
+                      maxLength={400}
+                      value={v.source}
+                      onChange={(e) => patch({ source: e.target.value })}
+                    />
+                  </label>
+                </div>
+                {supported(v.model) && <p>{basis(v.model)}</p>}
+                {supported(v.model) && needsConfirmation(v) && (
+                  <label className="attest">
+                    <input
+                      type="checkbox"
+                      checked={!!v.confirmed}
+                      onChange={(e) => patch({ confirmed: e.target.checked })}
+                    />
+                    My Cd source covers this projected outline and its openings.
+                  </label>
+                )}
+                {referenceMissing && (
+                  <p className="bad">
+                    Include the reference area, source and conditions.
+                  </p>
+                )}
+              </>
+            )}
+          </div>
         </div>
-        <div className="side">
+      )}
+      {step === 3 && (
+        <div className="pair">
+          {" "}
           <Results
             v={{ ...v, name: v.name.trim() || "Draft" }}
             patch={patch}
@@ -690,12 +779,140 @@ export function Studio({
                 : ""
             }
           />
-          <BuildNotes v={v} patch={patch} />
-          <details className="box weight">
-            <summary>Estimate fabric weight</summary>
-            <Fabric materials={p.operations?.material} v={v} patch={patch} />
-          </details>
+          <div className="box recap">
+            <small>Inputs</small>
+            <h2>{model.name}</h2>
+            <p>Recovery mass · {v.mass} kg</p>
+            {!checking(v) && v.target && <p>Target descent · {v.target} m/s</p>}
+            <p>Air density · {v.density ?? "—"} kg/m³</p>
+            <p>Drag coefficient · {v.cd ?? "—"}</p>
+            <p>{v.source}</p>{" "}
+            {current && (
+              <label>
+                Design name
+                <input
+                  value={v.name}
+                  maxLength={80}
+                  onChange={(e) => patch({ name: e.target.value })}
+                />
+              </label>
+            )}
+          </div>
         </div>
+      )}
+      {step === 4 && (
+        <div className="pair">
+          {" "}
+          <div className={v.colors ? "plate coloured" : "plate"}>
+            <div className="row">
+              <small>Canopy / 0{index + 1}</small>
+              <strong>Illustration</strong>
+            </div>
+            <Preview v={v} patch={patch} stale={!!outdated} />
+            <div className="row">
+              <h2>{model.name}</h2>
+            </div>
+            <p>{model.description}</p>
+          </div>
+          <div className="side">
+            {" "}
+            <BuildNotes v={v} patch={patch} />
+            <details className="box weight">
+              <summary>Estimate fabric weight</summary>
+              <Fabric materials={p.operations?.material} v={v} patch={patch} />
+            </details>
+            <div className="box">
+              <h2>Prepare the pattern</h2>
+              <p>
+                {v.model === "flat"
+                  ? "Enter the flat stitch diameter and cut opening separately."
+                  : "Import a reviewed SVG panel. The 3D preview cannot supply flat cutting dimensions."}
+              </p>
+              {dirty ? (
+                <p>Save your changes to edit the drawing.</p>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const d = workshopRef.current;
+                    if (d) {
+                      d.open = true;
+                      d.querySelector("summary")?.focus();
+                      d.scrollIntoView({ block: "start" });
+                    }
+                  }}
+                >
+                  Open pattern editor ↓
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+      {step >= 4 && current && (
+        <details ref={workshopRef} className="workshop box" key={step}>
+          <summary>
+            {step === 4
+              ? "Cutting pattern & fabric layout"
+              : "Print a cutting pattern"}{" "}
+            · {current.inputs.name}
+          </summary>
+          {dirty ? (
+            <p>Save design changes before editing the drawing.</p>
+          ) : (
+            workshop(current.id)
+          )}
+        </details>
+      )}
+      {step === 5 && (
+        <details className="box documents">
+          <summary>Generate a report</summary>
+          {reports}
+        </details>
+      )}
+      {step === 2 && incomplete && <p role="status">{check.reason}</p>}
+      <div className="travel">
+        {step > 1 && (
+          <button type="button" onClick={() => move(step - 1)}>
+            ← Back
+          </button>
+        )}
+        {step < 5 && (
+          <button
+            type="button"
+            className="pink"
+            disabled={
+              (step === 1 &&
+                (!v.mass ||
+                  v.mass <= 0 ||
+                  !rocketSchema.safeParse(rocket).success)) ||
+              (step === 2 && incomplete) ||
+              (step >= 2 && !canSave)
+            }
+            onClick={() => {
+              const dest = step + 1;
+              if ((step === 2 && outdated) || step === 3 || step === 4) {
+                if (current && !dirty && !outdated) {
+                  move(dest);
+                  return;
+                }
+                pending.current = dest;
+                if (current) submit(v.name, p.name);
+                else naming.current?.showModal();
+              } else move(dest);
+            }}
+          >
+            {
+              [
+                "Next · Design",
+                "See results",
+                current && !dirty ? "Next · Build" : "Save and build",
+                dirty ? "Save and export" : "Print and report",
+              ][step - 1]
+            }{" "}
+            →
+          </button>
+        )}
       </div>
       {current && second && <Compare a={current} b={second} p={p} />}
       {!current && (

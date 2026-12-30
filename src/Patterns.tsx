@@ -22,6 +22,7 @@ import "./pattern.css";
 const message = (e: unknown) =>
   e instanceof Error ? e.message : "Unable to generate file.";
 export function Patterns({
+  guided,
   p,
   save,
   owner,
@@ -29,6 +30,7 @@ export function Patterns({
   p: Project;
   save: (p: Project) => boolean;
   owner?: string;
+  guided?: boolean;
 }) {
   const [s, set] = useState(p.pattern ?? initial),
     [notice, tell] = useState(""),
@@ -525,57 +527,60 @@ export function Patterns({
               ))}
             </select>
           </label>
-          {print && !full && (
-            <>
-              <label>
-                Paper
-                <select
-                  value={s.paper}
-                  onChange={(e) =>
-                    update({ paper: e.target.value as Pattern["paper"] })
-                  }
-                >
-                  {Object.keys(sheets).map((f) => (
-                    <option key={f}>{f}</option>
-                  ))}
-                </select>
-              </label>
-              {s.paper === "Custom" && (
-                <>
-                  {number("Paper width", "width", true)}
-                  {number("Paper height", "height", true)}
-                </>
-              )}
-              <label>
-                Orientation
-                <select
-                  value={Number(s.wide)}
-                  onChange={(e) => update({ wide: !!+e.target.value })}
-                >
-                  <option value={0}>Portrait</option>
-                  <option value={1}>Landscape</option>
-                </select>
-              </label>
-              {number("Overlap (mm)", "overlap", true)}
-            </>
-          )}
-          {print && (
-            <>
-              {number("Margin (mm)", "margin", true)}
-              {!full && toggle("Overview page", "overview")}
-              {toggle("Registration marks", "marks")}
-              {toggle("50 mm calibration", "calibration")}
-              {!full && toggle("Page numbers", "numbers")}
-            </>
-          )}
-          <label>
-            File name
-            <input
-              maxLength={60}
-              value={s.file}
-              onChange={(e) => update({ file: e.target.value })}
-            />
-          </label>
+          <details open={!guided}>
+            <summary>Paper, margins & file name</summary>
+            {print && !full && (
+              <>
+                <label>
+                  Paper
+                  <select
+                    value={s.paper}
+                    onChange={(e) =>
+                      update({ paper: e.target.value as Pattern["paper"] })
+                    }
+                  >
+                    {Object.keys(sheets).map((f) => (
+                      <option key={f}>{f}</option>
+                    ))}
+                  </select>
+                </label>
+                {s.paper === "Custom" && (
+                  <>
+                    {number("Paper width", "width", true)}
+                    {number("Paper height", "height", true)}
+                  </>
+                )}
+                <label>
+                  Orientation
+                  <select
+                    value={Number(s.wide)}
+                    onChange={(e) => update({ wide: !!+e.target.value })}
+                  >
+                    <option value={0}>Portrait</option>
+                    <option value={1}>Landscape</option>
+                  </select>
+                </label>
+                {number("Overlap (mm)", "overlap", true)}
+              </>
+            )}
+            {print && (
+              <>
+                {number("Margin (mm)", "margin", true)}
+                {!full && toggle("Overview page", "overview")}
+                {toggle("Registration marks", "marks")}
+                {toggle("50 mm calibration", "calibration")}
+                {!full && toggle("Page numbers", "numbers")}
+              </>
+            )}
+            <label>
+              File name
+              <input
+                maxLength={60}
+                value={s.file}
+                onChange={(e) => update({ file: e.target.value })}
+              />
+            </label>
+          </details>
           {layout && (
             <div className="pageinfo">
               <h3>

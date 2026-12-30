@@ -82,7 +82,7 @@ export function Reports({ p }: { p: Project }) {
   return (
     <div className="reports">
       <div className="report-list box">
-        <small>Existing PDF tools</small>
+        <small>Choose a report</small>
         {(["parachute", "manufacturing"] as Report[]).map((k, i) => (
           <button
             type="button"

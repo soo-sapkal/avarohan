@@ -1,0 +1,526 @@
+body {
+  color-scheme: dark;
+  --ink: white;
+  --pink: #fff;
+  --line: #333;
+  background: #000;
+  color: white;
+  letter-spacing: -0.02em;
+  font-feature-settings: "ss08";
+}
+body [hidden],
+body aside,
+body .crumb,
+body .silk .presets {
+  display: none !important;
+}
+body aside.open {
+  display: flex !important;
+  z-index: 8;
+  background: #111;
+}
+body .shade {
+  position: fixed;
+  inset: 0;
+  z-index: 7;
+  background: #000a;
+}
+body .mobile {
+  display: flex;
+  border: 0;
+  padding: 0;
+}
+body main {
+  margin: 0;
+}
+body header,
+body article {
+  width: min(1200px, 92%);
+  margin: auto;
+  padding: 0;
+}
+body header {
+  height: 80px;
+  gap: 18px;
+}
+body article {
+  padding: 36px 0 80px;
+}
+.wordmark {
+  font-size: 26px;
+  letter-spacing: -0.065em;
+  font-weight: 500;
+  margin-right: auto;
+}
+body :is(h1, h2, h3, small, button, .status, summary, dt, dd, label, .brand) {
+  font-family: inherit;
+  font-weight: 450;
+}
+body h1 {
+  font-size: clamp(35px, 4.6vw, 53px);
+  line-height: 1.08;
+  letter-spacing: -0.06em;
+  margin: 0;
+  outline: none;
+}
+body h2 {
+  letter-spacing: -0.035em;
+}
+body
+  :is(
+    .box,
+    .plate,
+    dialog,
+    .tile,
+    .select,
+    .help,
+    .export,
+    nav a,
+    .status,
+    .comparison,
+    .card,
+    .fabric,
+    .intent,
+    .pageinfo,
+    .hint,
+    .formula,
+    .meta,
+    .dim-labels span,
+    .paint,
+    .link-note,
+    [role="alert"]
+  ) {
+  background: #101010 !important;
+  color: white !important;
+  border-color: #333 !important;
+  box-shadow: none;
+}
+body :is(.box, .plate, dialog, .tile) {
+  border-radius: 18px;
+  padding: 26px;
+}
+body
+  :is(
+    p,
+    small,
+    dt,
+    .status,
+    .rocket-fold span,
+    .journey [role="status"],
+    .bad,
+    .text,
+    aside footer,
+    .plate strong,
+    .results p,
+    summary span
+  ) {
+  color: #bfbfbf !important;
+  background: transparent;
+  line-height: 1.5;
+}
+body :is(input, select, textarea, button):not(.shade):not(.swatches button) {
+  background: #111 !important;
+  color: #fff !important;
+  border: 1px solid #404040 !important;
+  box-shadow: none;
+}
+body :is(input, select, textarea):not([type="checkbox"]) {
+  border-radius: 12px;
+  height: 46px;
+  padding: 0 14px;
+  min-width: 0;
+}
+body textarea {
+  min-height: 80px;
+  padding: 10px !important;
+}
+body header .select select {
+  border: 0 !important;
+  background: transparent !important;
+  padding: 0 30px 0 4px;
+}
+body button:not(.shade) {
+  border-radius: 999px;
+}
+body
+  button:not(.shade):not(.swatches button):is(
+    .pink,
+    [aria-pressed="true"],
+    :hover:not(:disabled)
+  ),
+body nav a.active {
+  color: black !important;
+  background: white !important;
+}
+body :focus-visible:not(h1) {
+  outline: 2px solid #fff;
+  outline-offset: 3px;
+}
+body :is(.brand svg, .canopy, .silk, .plate canvas, .help svg, aside svg) {
+  filter: grayscale(1);
+}
+body .plate:has(.paint) canvas,
+body .plate.coloured canvas {
+  filter: none;
+}
+body .journey {
+  width: min(100%, 1030px);
+  margin: auto;
+  position: relative;
+}
+body .steps {
+  display: flex;
+  list-style: none;
+  gap: 8px;
+  padding: 0;
+  margin: 0 0 48px;
+}
+.steps li {
+  flex: 1;
+  border-top: 1px solid #444;
+}
+.steps li[aria-current] {
+  border-color: white;
+}
+body .steps li button:not(.shade),
+body .journey button.restore:not(.shade),
+body header button.mobile:not(.shade) {
+  border: none !important;
+  background: none !important;
+  color: #aaa !important;
+  padding: 0;
+  opacity: 1;
+}
+body .steps li[aria-current] button:not(.shade),
+body .steps li button:not(:disabled):hover {
+  color: white !important;
+}
+.steps span {
+  font-size: 12px;
+}
+.journey .intro {
+  font-size: 17px;
+  margin: 14px 0 28px;
+}
+body .journey .tools {
+  position: static;
+  margin: 0;
+  justify-content: flex-start;
+}
+body .journey .manage {
+  margin-bottom: 12px;
+}
+
+body .journey .tools .saveDraft {
+  margin-left: auto;
+}
+body .journey [role="status"]:empty {
+  display: none;
+}
+.entry,
+.pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 22px;
+  align-items: start;
+}
+.entry > div,
+.pair > div {
+  min-width: 0;
+}
+.entry > div:first-child {
+  padding: 12px 0;
+  max-width: 470px;
+}
+.sourceModes,
+.travel {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+body .sourceModes button {
+  flex: 1;
+  height: 46px;
+}
+body .entry .mass-pair {
+  margin: 12px 0 22px;
+}
+body .entry .rocket-fold {
+  margin: 0;
+  padding: 18px;
+}
+body .silk {
+  transform: rotate(12deg);
+  pointer-events: none;
+}
+body .silk .viewport {
+  height: 330px;
+}
+body .silk .live {
+  margin: 0;
+}
+body .travel {
+  border-top: 1px solid #333;
+  padding-top: 22px;
+  margin-top: 24px;
+  justify-content: space-between;
+}
+body .travel button {
+  height: 49px;
+  padding: 0 25px;
+  font-size: 16px;
+}
+.travel .pink {
+  margin-left: auto;
+}
+body .journey :is(.side, .inputs, .air, .plate, .results) {
+  grid-area: auto;
+  width: 100%;
+  position: static;
+}
+body .journey .results dd {
+  font-size: 26px;
+  letter-spacing: -0.04em;
+  color: white;
+}
+body .journey .side {
+  display: grid;
+  gap: 12px;
+}
+body .workshop,
+body .documents {
+  margin-top: 18px;
+}
+body details[open] > summary {
+  margin-bottom: 18px;
+}
+body .step4 .workbench > .settings:last-child,
+body .step5 .workbench > .settings:first-child,
+body .step5 .middle > .box,
+body .step5 .patterns > .actions > button {
+  display: none;
+}
+body .journey .workbench {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr);
+}
+body .step5 .workbench {
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+}
+body .journey .workbench > * {
+  grid-area: auto;
+  min-width: 0;
+}
+body .journey .settings {
+  position: static;
+}
+body .journey .plate {
+  overflow: hidden;
+}
+body .journey .plate strong {
+  background: none;
+}
+@media (max-width: 800px) {
+  body header {
+    height: 65px;
+    gap: 9px;
+  }
+
+  body .journey .tools .saveDraft {
+    margin: 0;
+  }
+  body .entry,
+  body .pair,
+  body .journey .workbench {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  body .entry > div:first-child {
+    max-width: none;
+  }
+  body .silk,
+  body .status,
+  body .export span {
+    display: none;
+  }
+  body .steps {
+    margin-bottom: 25px;
+    gap: 4px;
+  }
+  body .steps li button:not(.shade) {
+    font-size: 12px;
+    gap: 4px;
+  }
+  body .steps span {
+    display: none;
+  }
+  body article {
+    padding-top: 24px;
+  }
+  body :is(.box, .plate, dialog, .tile) {
+    padding: 16px;
+  }
+  body .travel button {
+    font-size: 14px;
+    padding: 0 14px;
+  }
+  body .journey .intro {
+    font-size: 15px;
+    margin-bottom: 15px;
+  }
+  body .wordmark {
+    font-size: 21px;
+  }
+  body header .select {
+    max-width: 36vw;
+  }
+}
+
+body .journey .tools {
+  transform: none !important;
+  margin: 0 !important;
+  inset: auto;
+}
+
+body header .select svg:first-child {
+  display: none;
+}
+body header .select select {
+  padding-left: 12px !important;
+}
+body .status {
+  background: none !important;
+}
+
+body .journey .air > p:first-child {
+  margin: 0 0 18px;
+}
+body .journey .steps li button:not(.shade):hover {
+  background: transparent !important;
+}
+body .wordmark {
+  border: none;
+  padding: 0;
+}
+body .journey .entry .rocket-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+body .journey .entry label {
+  min-width: 0;
+}
+@media (max-width: 800px) {
+}
+
+body .journey .manage {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+body .journey .manage:empty {
+  display: none;
+}
+body .designMenu {
+  max-width: 100%;
+  padding: 10px 0;
+}
+body .designMenu[open] {
+  width: 100%;
+}
+body .designMenu label {
+  margin: 0;
+}
+body .journey .saveDraft {
+  margin-left: auto;
+}
+body .journey .entry .text {
+  height: auto;
+  padding: 10px 12px;
+  margin-bottom: 12px;
+}
+body .journey .mass-pair {
+  grid-template-columns: minmax(0, 1fr) 78px;
+}
+body
+  :is(
+    .attest,
+    .results dl,
+    .report-head,
+    .reports .caution,
+    .formula code,
+    .diff,
+    .fabric output,
+    .projected,
+    .dim-labels span
+  ) {
+  background: #202020 !important;
+  color: #fff !important;
+}
+body .report-list button[aria-pressed="true"] span {
+  color: #333;
+}
+body .report-head {
+  padding: 22px;
+  border-radius: 18px;
+}
+body .journey :is(.projected svg, .layout svg, .work-help svg) {
+  filter: grayscale(1);
+}
+body .journey .attest input {
+  accent-color: white;
+}
+body .journey .entry .rocket-fold[open] {
+  margin-bottom: 12px;
+}
+body .journey.step5 .settings {
+  max-width: 100%;
+}
+body .journey .patterns button {
+  white-space: normal;
+}
+body .journey .patterns .settings input[type="checkbox"] {
+  height: 16px;
+  width: 16px;
+}
+body .journey .plate .swatches button {
+  border-radius: 50%;
+}
+body .journey .travel .pink:disabled {
+  opacity: 0.55;
+}
+
+body .patterns .board {
+  color: #191919;
+  filter: grayscale(1);
+}
+body .patterns .board button {
+  padding: 0 !important;
+  white-space: nowrap;
+}
+body .step5 .patterns .layout,
+body .step5 .board > .actions:first-child {
+  display: none;
+}
+body .journey .settings details {
+  margin: 18px 0;
+}
+body .journey .results .text {
+  padding: 8px 14px;
+  height: auto;
+}
+body .journey .projected {
+  padding: 12px;
+  border-radius: 14px;
+}
+body .journey .steps {
+  margin-bottom: 32px;
+}
+body .journey .manage:has(> .saveDraft:only-child) {
+  justify-content: end;
+}
+@media (min-width: 950px) {
+  body .journey .manage:has(> .saveDraft:only-child) {
+    position: absolute;
+    top: 77px;
+    right: 0;
+  }
+}

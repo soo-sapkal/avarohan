@@ -3,9 +3,11 @@ import Papa from "papaparse";
 import { useState } from "react";
 const keys = ["Expected apogee", "Descent rate", "Rocket mass", "Length"];
 export function Mapping({
+  expanded,
   units,
   apply,
 }: {
+  expanded?: boolean;
   units: Units;
   apply?: (data: Record<string, string>, notes: string) => void;
 }) {
@@ -18,7 +20,7 @@ export function Mapping({
     [msg, notify] = useState("");
   const values = keys.map((_, i) => rows[row]?.[cols[i]]?.trim());
   return (
-    <details>
+    <details open={expanded}>
       <summary>Map simulation CSV · OpenRocket / RocketPy</summary>
       <p>
         Choose a summary or flight data row. Choose source units for rocket mass
